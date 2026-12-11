@@ -152,6 +152,8 @@ def trasladar_saldos(
     ).all()
     if sin_regla:
         raise ReglaDeNegocioError(f"Faltan reglas en {destino.codigo}: {', '.join(sin_regla)}")
+    if destino.meta_semestre is None:
+        raise ReglaDeNegocioError(f"Falta la meta del semestre en {destino.codigo}")
 
     # En este orden porque solo puede haber un periodo abierto.
     origen.estado = EstadoPeriodo.CERRADO

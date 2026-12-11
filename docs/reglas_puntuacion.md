@@ -18,19 +18,39 @@ anterior se muestra aparte, como historial importado.
 
 | Actividad | Puntos por unidad | Estado |
 |---|---:|---|
-| Brigada simple / ausencia | +0.70 / −0.70 | **Por confirmar** |
-| Brigada doble / ausencia | +1.30 / −1.30 | **Por confirmar** |
-| Recaudación / ausencia | +0.20 / −0.20 | **Por confirmar** |
+| Brigada simple / ausencia | +0.70 / −0.70 | Decidido |
+| Brigada doble / ausencia | +1.30 / −1.30 | Decidido |
+| Recaudación / ausencia | +0.20 / −0.20 | Decidido |
 | Fase de contacto, por día (máximo 8) | +0.75 | Coincide en la tabla de liberación y el archivo |
 | Ajuste de puntos (solo correcciones) | 1 | Definido por el sistema |
 
 Una ausencia resta lo mismo que habría sumado la asistencia y aumenta los puntos
 pendientes. Las ausencias se registran con cantidad **positiva**; el peso es negativo.
 
-Se decidió mantener 0.7 / 1.3 / 0.2 en O26, aunque la tabla de liberación indica
-0.5 / 1.5 / 0.25. Si cambian en otro semestre, se definen en sus reglas. Cada
+Los pesos de O26 coinciden con la tabla de liberación vigente: por semestre se piden 2
+brigadas simples, 2 dobles y 5 recaudaciones (2 × 0.7 + 2 × 1.3 + 5 × 0.2 = 5 puntos).
+Con dos semestres (10) y la fase de contacto (8 días × 0.75 = 6) se llega a los 16. Una
+versión anterior de la tabla usaba 0.5 / 1.5 / 0.25 con 4 recaudaciones. Si cambian en otro semestre, se definen en sus reglas. Cada
 movimiento conserva el peso con el que se registró, así que **los movimientos ya
 guardados no se recalculan**.
+
+## Meta del semestre
+
+Lo que la persona debe es un solo saldo acumulado entre semestres, y la meta no lo
+cambia: solo sirve para medir el avance del semestre.
+
+- Cada periodo define su meta (`periodos.meta_semestre`). En O26 son **5 puntos**.
+- **Si alguien debe menos que la meta** al empezar el semestre, su meta es lo que
+  debe. Si no debe nada, la meta queda cumplida.
+- **Qué cuenta:** las actividades marcadas con `cuenta_para_meta` en las reglas del
+  periodo. En otoño: brigadas simples y dobles y recaudaciones, menos sus ausencias.
+  La **fase de contacto cuenta en primavera**, porque se hace al final de ese semestre.
+  Los ajustes nunca cuentan; los reversos restan lo que revierten.
+- **Personas importadas:** el inicio del semestre es "Brigadas pendientes (inicio)" del
+  archivo (no "Debes", que ya descuenta lo hecho), y sus conteos de actividades por los
+  pesos del periodo se suman a lo registrado después.
+- Para abrir un semestre debe tener meta. Para primavera se espera 11 (5 de brigadas y
+  recaudaciones + 6 de la fase), pero se confirma al abrirlo.
 
 ## Fase de contacto
 

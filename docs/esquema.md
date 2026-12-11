@@ -21,6 +21,8 @@ La definición completa está en
 | 0001 | Tablas, restricciones, trigger, vista y permisos |
 | 0002 | Roles, comunidades, microproyectos, tipos, O26 y sus pesos |
 | 0003 | Lotes de movimientos y `usuarios.debe_cambiar_password` |
+| 0004 | Cuentas de administración y `periodos.fecha_corte` |
+| 0005 | `periodos.meta_semestre` y `reglas_puntuacion.cuenta_para_meta` |
 
 Una migración cambia la estructura sin perder datos. Se aplican con
 `docker compose run --build --rm herramientas alembic upgrade head`, después de un

@@ -10,6 +10,7 @@ from app.models import (
     Importacion,
     Periodo,
     ReglaPuntuacion,
+    TipoMovimiento,
     saldos_puntos,
 )
 from app.models.enums import CodigoTipo as T
@@ -29,10 +30,11 @@ def pendientes(session, inscripcion_id):
     ).one()
 
 
-def crear_p27(session, o26):
-    p27 = Periodo(temporada="P", anio=2027)
+def crear_p27(session, o26, meta=D("11")):
+    p27 = Periodo(temporada="P", anio=2027, meta_semestre=meta)
     session.add(p27)
     session.flush()
+    fase = session.scalar(select(TipoMovimiento.id).where(TipoMovimiento.codigo == T.FASE_CONTACTO))
     for regla in session.scalars(
         select(ReglaPuntuacion).where(ReglaPuntuacion.periodo_id == o26.id)
     ).all():
@@ -42,6 +44,8 @@ def crear_p27(session, o26):
                 tipo_id=regla.tipo_id,
                 puntos_por_unidad=regla.puntos_por_unidad,
                 cantidad_maxima=regla.cantidad_maxima,
+                # En primavera también cuenta la fase de contacto.
+                cuenta_para_meta=regla.cuenta_para_meta or regla.tipo_id == fase,
             )
         )
     session.flush()
@@ -264,6 +268,13 @@ def test_no_se_abre_un_semestre_sin_reglas(session, usuario, o26):
     session.add(p27)
     session.flush()
     with pytest.raises(ReglaDeNegocioError, match="Faltan reglas en P27"):
+        trasladar_saldos(session, o26.id, p27.id, usuario_id=usuario.id)
+    assert o26.estado == "ABIERTO"
+
+
+def test_no_se_abre_un_semestre_sin_meta(session, usuario, o26):
+    p27 = crear_p27(session, o26, meta=None)
+    with pytest.raises(ReglaDeNegocioError, match="Falta la meta del semestre en P27"):
         trasladar_saldos(session, o26.id, p27.id, usuario_id=usuario.id)
     assert o26.estado == "ABIERTO"
 

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencias import get_session, sesion_activa
@@ -21,6 +21,7 @@ def catalogos(session: Session = Depends(get_session)) -> dict:
             TipoMovimiento.unidad,
             ReglaPuntuacion.puntos_por_unidad,
             ReglaPuntuacion.cantidad_maxima.label("cantidad_maxima_anual"),
+            func.coalesce(ReglaPuntuacion.cuenta_para_meta, False).label("cuenta_para_meta"),
         )
         .outerjoin(
             ReglaPuntuacion,
@@ -34,6 +35,7 @@ def catalogos(session: Session = Depends(get_session)) -> dict:
     return {
         "periodo_abierto": periodo.codigo if periodo else None,
         "fecha_corte": periodo.fecha_corte if periodo else None,
+        "meta_semestre": periodo.meta_semestre if periodo else None,
         "comunidades": session.execute(
             select(Comunidad.id, Comunidad.nombre).order_by(Comunidad.nombre)
         ).mappings().all(),

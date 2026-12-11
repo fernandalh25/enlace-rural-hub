@@ -25,6 +25,7 @@ from app.models import (
     Microproyecto,
     MovimientoPuntos,
     Periodo,
+    ReglaPuntuacion,
     Rol,
     TipoMovimiento,
     Usuario,
@@ -222,24 +223,80 @@ def listar(
 # ---------------------------------------------------------------- Expediente
 
 
-def _progreso(periodo: Periodo, saldo: dict[str, Any]) -> dict[str, Any] | None:
+def _avance_semestre(
+    session: Session, integrante_id: int, periodo: Periodo
+) -> tuple[Decimal, Decimal | None]:
+    """Puntos que cuentan para la meta del semestre y lo que debía al empezarlo.
+
+    Suma los movimientos de los tipos con `cuenta_para_meta` (los reversos tienen el
+    mismo tipo y restan solos) y, si la persona se importó en este periodo, los conteos
+    del archivo por los pesos del periodo. El saldo no cambia: esto solo mide el avance.
+    """
+    reglas = {
+        codigo: peso
+        for codigo, peso in session.execute(
+            select(TipoMovimiento.codigo, ReglaPuntuacion.puntos_por_unidad)
+            .join(ReglaPuntuacion, ReglaPuntuacion.tipo_id == TipoMovimiento.id)
+            .where(ReglaPuntuacion.periodo_id == periodo.id, ReglaPuntuacion.cuenta_para_meta)
+        )
+    }
+    movimientos = session.scalar(
+        select(func.coalesce(func.sum(MovimientoPuntos.puntos), 0))
+        .join(IntegrantePeriodo, IntegrantePeriodo.id == MovimientoPuntos.integrante_periodo_id)
+        .join(TipoMovimiento, TipoMovimiento.id == MovimientoPuntos.tipo_id)
+        .where(
+            IntegrantePeriodo.integrante_id == integrante_id,
+            IntegrantePeriodo.periodo_id == periodo.id,
+            TipoMovimiento.codigo.in_(reglas.keys()),
+        )
+    )
+    columnas = {codigo: _CORTE_POR_TIPO[codigo] for codigo in reglas if codigo in _CORTE_POR_TIPO}
+    corte = session.execute(
+        select(CorteImportado.inicio_origen, *columnas.values())
+        .join(IntegrantePeriodo, IntegrantePeriodo.id == CorteImportado.integrante_periodo_id)
+        .where(
+            IntegrantePeriodo.integrante_id == integrante_id,
+            IntegrantePeriodo.periodo_id == periodo.id,
+        )
+    ).one_or_none()
+    if corte is None:
+        return Decimal(movimientos), None
+    importados = sum(
+        (Decimal(conteo or 0) * reglas[codigo] for codigo, conteo in zip(columnas, corte[1:])),
+        Decimal(0),
+    )
+    return Decimal(movimientos) + importados, corte[0]
+
+
+def _progreso(
+    session: Session, integrante_id: int, periodo: Periodo, saldo: dict[str, Any]
+) -> dict[str, Any] | None:
     if saldo["puntos_pendientes"] is None:
         return None
-    meta = periodo.puntos_nuevo_ingreso
-    iniciales = saldo["puntos_iniciales"]
+    meta_liberacion = periodo.puntos_nuevo_ingreso
     pendientes = saldo["puntos_pendientes"]
+    puntos_semestre, inicio_importado = _avance_semestre(session, integrante_id, periodo)
+    # Lo que debía al empezar el semestre. En una carga, "Debes" ya descuenta lo hecho en
+    # el semestre, así que se usa el inicio que venía en el archivo.
+    inicio = saldo["puntos_iniciales"] if inicio_importado is None else inicio_importado
 
     def porcentaje(valor: Decimal) -> Decimal:
         return _redondear(min(max(valor * 100, Decimal(0)), Decimal(100)), "0.1")
 
-    semestre = None
-    if iniciales > 0:
-        semestre = porcentaje(saldo["puntos_acumulados"] / iniciales)
+    meta = semestre = None
+    cumplida = pendientes <= 0
+    if periodo.meta_semestre is not None:
+        meta = max(min(periodo.meta_semestre, inicio), Decimal(0))
+        cumplida = cumplida or meta == 0 or puntos_semestre >= meta
+        if meta:
+            semestre = Decimal(100) if pendientes <= 0 else porcentaje(puntos_semestre / meta)
     return {
-        "meta_liberacion": meta,
-        "liberacion_pct": porcentaje((meta - pendientes) / meta),
+        "meta_liberacion": meta_liberacion,
+        "liberacion_pct": porcentaje((meta_liberacion - pendientes) / meta_liberacion),
+        "meta_semestre": meta,
+        "puntos_semestre": _redondear(puntos_semestre),
         "semestre_pct": semestre,
-        "meta_semestre_cumplida": pendientes <= 0,
+        "meta_semestre_cumplida": cumplida,
     }
 
 
@@ -355,7 +412,7 @@ def expediente(
         else {"codigo": fila["rol"], "nombre": fila["rol_nombre"], "desde": fila["rol_desde"]},
         "periodo": periodo.codigo,
         "saldo": None if origen is None else {**saldo, "origen": origen},
-        "progreso": _progreso(periodo, saldo),
+        "progreso": _progreso(session, integrante_id, periodo, saldo),
         "resumen": _resumen_actividades(session, integrante_id, periodo),
         "corte_importado": None if corte is None else dict(corte),
         "puede_editar": es_mesa(sesion),

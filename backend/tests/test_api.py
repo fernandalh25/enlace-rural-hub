@@ -451,8 +451,10 @@ def test_lote_completo_y_expediente(client, mundo, como):
     assert datos["saldo"]["puntos_pendientes"] == 12.7
     assert datos["progreso"] == {
         "meta_liberacion": 16.0,
-        "liberacion_pct": 20.6,
-        "semestre_pct": 20.6,  # Nuevo ingreso: ambos porcentajes coinciden
+        "liberacion_pct": 20.6,  # (16 − 12.7) ÷ 16
+        "meta_semestre": 5.0,
+        "puntos_semestre": 3.3,  # 1.4 + 2.6 − 0.7; la fase de otra persona no cuenta
+        "semestre_pct": 66.0,
         "meta_semestre_cumplida": False,
     }
     assert datos["resumen"]["columnas"] == ["O26"]
@@ -556,7 +558,8 @@ def test_voluntariado_no_ve_quien_registro(client, mundo, como):
     assert historial["elementos"][0]["creado_por_nombre"] is None
 
 
-def test_expediente_con_periodos_anteriores(client, session, mundo, como, o26):
+def importar_corte(session, mundo, o26, **conteos):
+    """Simula que vol_pf se cargó desde el archivo del semestre."""
     from decimal import Decimal as D
 
     from app.models import CorteImportado, Importacion, IntegrantePeriodo
@@ -575,22 +578,30 @@ def test_expediente_con_periodos_anteriores(client, session, mundo, como, o26):
     )
     session.add(importacion)
     session.flush()
+    campos = {
+        "inicio_origen": D("16"),
+        "debes_origen": D("5.4"),
+        "realizados_origen": D("10.6"),
+        "simples": 2,
+        "dobles": 2,
+        "recaudaciones": 3,
+        "ausencias_simples": None,
+        "dias_fase": 8,
+    }
+    campos.update(conteos)
     session.add(
         CorteImportado(
             integrante_periodo_id=inscripcion_id,
             importacion_id=importacion.id,
             fila_origen=1,
-            inicio_origen=D("16"),
-            debes_origen=D("5.4"),
-            realizados_origen=D("10.6"),
-            simples=2,
-            dobles=2,
-            recaudaciones=3,
-            ausencias_simples=None,
-            dias_fase=8,
+            **campos,
         )
     )
     session.commit()
+
+
+def test_expediente_con_periodos_anteriores(client, session, mundo, como, o26):
+    importar_corte(session, mundo, o26)
     client.post(
         "/api/movimientos", json=lote(mundo, ("vol_pf", "BRIGADA_SIMPLE", 1)), headers=como("mesa")
     )
@@ -607,6 +618,39 @@ def test_expediente_con_periodos_anteriores(client, session, mundo, como, o26):
         "realizados_origen": 10.6,
         "debes_origen": 5.4,
     }
+    # Lo del archivo cuenta para el semestre, sin la fase de contacto:
+    # 2 × 0.7 + 2 × 1.3 + 3 × 0.2 = 4.6, más la brigada nueva (0.7).
+    assert datos["progreso"]["meta_semestre"] == 5.0
+    assert datos["progreso"]["puntos_semestre"] == 5.3
+    assert datos["progreso"]["semestre_pct"] == 100.0
+    assert datos["progreso"]["meta_semestre_cumplida"] is True
+
+
+def test_quien_debia_menos_tiene_como_meta_lo_que_debia(client, session, mundo, como, o26):
+    importar_corte(session, mundo, o26, inicio_origen=3, simples=2, dobles=0, recaudaciones=0)
+    progreso = client.get(f"/api/integrantes/{mundo.ids['vol_pf']}", headers=como("mesa")).json()[
+        "progreso"
+    ]
+    assert progreso["meta_semestre"] == 3.0
+    assert progreso["puntos_semestre"] == 1.4
+    assert progreso["semestre_pct"] == 46.7
+    assert progreso["meta_semestre_cumplida"] is False
+
+
+def test_reverso_y_ausencias_restan_al_semestre(client, mundo, como):
+    mesa = como("mesa")
+    registro = client.post(
+        "/api/movimientos",
+        json=lote(mundo, ("vol_pf", "BRIGADA_DOBLE", 2), ("vol_pf", "AUSENCIA_EVENTO", 1)),
+        headers=mesa,
+    ).json()
+    doble = registro["movimientos"][0]["id"]
+    client.post(f"/api/movimientos/{doble}/reverso", json={"motivo": "Prueba"}, headers=mesa)
+    progreso = client.get(f"/api/integrantes/{mundo.ids['vol_pf']}", headers=mesa).json()[
+        "progreso"
+    ]
+    assert progreso["puntos_semestre"] == -0.2
+    assert progreso["semestre_pct"] == 0.0
 
 
 def test_meta_del_semestre_cumplida_sin_porcentaje(client, mundo, como):
@@ -619,6 +663,8 @@ def test_meta_del_semestre_cumplida_sin_porcentaje(client, mundo, como):
         "progreso"
     ]
     assert progreso["liberacion_pct"] == 100.0
+    assert progreso["puntos_semestre"] == 0.0  # los ajustes no cuentan para el semestre
+    assert progreso["semestre_pct"] == 100.0  # ya no debe nada
     assert progreso["meta_semestre_cumplida"] is True
 
 
@@ -628,6 +674,11 @@ def test_catalogos(client, como):
     pesos = {t["codigo"]: t["puntos_por_unidad"] for t in datos["tipos_movimiento"]}
     assert pesos["BRIGADA_SIMPLE"] == 0.7
     assert pesos["FASE_CONTACTO"] == 0.75
+    assert datos["meta_semestre"] == 5.0
+    meta = {t["codigo"]: t["cuenta_para_meta"] for t in datos["tipos_movimiento"]}
+    assert meta["AUSENCIA_DOBLE"] is True
+    assert meta["FASE_CONTACTO"] is False  # en otoño la fase no cuenta
+    assert meta["AJUSTE_PUNTOS"] is False
 
 
 def test_documentacion_disponible(client):

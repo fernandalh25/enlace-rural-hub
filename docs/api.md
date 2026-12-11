@@ -73,10 +73,16 @@ no permitida responde **403**. Los errores tienen la forma `{"detalle": "..."}`.
 ## Expediente
 
 - `saldo`: puntos pendientes al inicio, acumulados en el semestre y pendientes actuales.
-- `progreso`:
-  - `liberacion_pct`: `(16 − pendientes) ÷ 16`.
-  - `semestre_pct`: acumulados ÷ pendientes al inicio. Queda vacío si empezó el semestre
-    en 0 o con puntos a favor; en ese caso `meta_semestre_cumplida` es `true`.
+- `progreso`: dos avances distintos. Ninguno cambia el saldo.
+  - **Histórico** — `liberacion_pct`: `(16 − pendientes) ÷ 16`.
+  - **Semestre** — `semestre_pct`: `puntos_semestre ÷ meta_semestre`, con un máximo
+    de 100%. Ver [reglas_puntuacion.md](reglas_puntuacion.md#meta-del-semestre).
+    - `meta_semestre`: la meta del periodo (O26: 5) o, si al empezar el semestre debía
+      menos, lo que debía.
+    - `puntos_semestre`: las actividades que cuentan para la meta, menos las ausencias.
+      Incluye lo importado del archivo del semestre.
+    - Queda vacío si la meta es 0 (empezó sin deber nada). Es 100% si ya no debe nada.
+  - `meta_semestre_cumplida`: llegó a su meta o ya no debe nada.
 - `resumen`: actividades por periodo. `columnas` indica el orden de `valores`; la columna
   **"Periodos anteriores"** muestra los totales del archivo importado, que no indica en
   qué periodo se hizo cada actividad. Un valor vacío corresponde a una celda vacía en el

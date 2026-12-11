@@ -34,7 +34,7 @@ MODULOS = (
     Modulo("VOLUNTARIADO", "Voluntariado", "Voluntarios y puntos", disponible=True),
     Modulo("BRIGADAS", "Brigadas", "Minutas y reportes", disponible=False),
     Modulo("PRESUPUESTOS", "Presupuestos", "Control financiero", disponible=False),
-    Modulo("FAP", "Fábula", "Ventas y bordados", disponible=False),
+    Modulo("FAP", "FAP", "Ventas y bordados", disponible=False),
 )
 
 # Lo que no aparece significa "sin acceso". Los accesos de los módulos futuros

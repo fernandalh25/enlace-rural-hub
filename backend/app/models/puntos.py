@@ -56,6 +56,8 @@ class Periodo(Base):
     # Las actividades hasta esta fecha ya vienen en la carga; no se registran de nuevo.
     fecha_corte: Mapped[date | None]
     puntos_nuevo_ingreso: Mapped[Decimal] = mapped_column(PUNTOS, server_default=text("16"))
+    # Puntos que se piden en el semestre; quien debe menos tiene como meta lo que debe.
+    meta_semestre: Mapped[Decimal | None] = mapped_column(PUNTOS)
     estado: Mapped[str] = mapped_column(String(10), server_default=text("'PLANEADO'"))
 
 
@@ -81,6 +83,8 @@ class ReglaPuntuacion(Base):
     cantidad_maxima: Mapped[Decimal | None] = mapped_column(
         PUNTOS, comment="Máximo por persona en el año calendario; NULL = sin máximo"
     )
+    # Si la actividad suma al avance del semestre (la fase de contacto, solo en primavera).
+    cuenta_para_meta: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class IntegrantePeriodo(Base):

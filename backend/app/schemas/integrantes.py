@@ -27,12 +27,14 @@ class TipoCatalogo(BaseModel):
     unidad: str
     puntos_por_unidad: Numero | None
     cantidad_maxima_anual: Numero | None
+    cuenta_para_meta: bool = Field(description="Si suma al avance del semestre")
 
 
 class Catalogos(BaseModel):
     periodo_abierto: str | None
     # Solo se registran actividades posteriores a esta fecha.
     fecha_corte: date | None
+    meta_semestre: Numero | None
     comunidades: list[Comunidad]
     microproyectos: list[Catalogo]
     roles: list[RolCatalogo]
@@ -126,8 +128,14 @@ class Saldo(BaseModel):
 class Progreso(BaseModel):
     meta_liberacion: Numero
     liberacion_pct: Numero
+    meta_semestre: Numero | None = Field(
+        description="Lo que pide el semestre o, si debía menos al empezarlo, lo que debía"
+    )
+    puntos_semestre: Numero = Field(
+        description="Brigadas y recaudaciones del semestre, menos ausencias (con lo importado)"
+    )
     semestre_pct: Numero | None = Field(
-        description="Vacío si empezó el semestre sin puntos pendientes"
+        description="Vacío si empezó el semestre sin puntos pendientes o sin meta definida"
     )
     meta_semestre_cumplida: bool
 
