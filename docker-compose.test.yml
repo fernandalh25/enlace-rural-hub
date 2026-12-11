@@ -1,0 +1,47 @@
+# Entorno de pruebas aislado: otro proyecto y una base temporal en memoria.
+# Nunca usa el volumen con los datos reales.
+name: enlace-rural-hub-test
+
+services:
+  postgres-test:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: enlace_rural_test
+      POSTGRES_USER: enlace_owner
+      POSTGRES_PASSWORD: solo_pruebas
+      APP_DB_PASSWORD: solo_pruebas_app
+    tmpfs:
+      - /var/lib/postgresql/data
+    configs:
+      - source: crear_usuario_app
+        target: /docker-entrypoint-initdb.d/01-crear-usuario-app.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  tests:
+    build:
+      context: ./backend
+      target: dev
+    environment:
+      DB_HOST: postgres-test
+      DB_NAME: enlace_rural_test
+      DB_OWNER_USER: enlace_owner
+      DB_OWNER_PASSWORD: solo_pruebas
+      DB_APP_PASSWORD: solo_pruebas_app
+      JWT_SECRET: solo-pruebas-no-usar-en-produccion-0123456789
+    command: sh -c "alembic upgrade head && alembic check && pytest"
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+
+# Crea el usuario limitado de la API la primera vez que se inicializa la base.
+# Va dentro del Compose y no como archivo montado: si macOS deja el archivo solo
+# en iCloud, el contenedor no puede leerlo.
+configs:
+  crear_usuario_app:
+    content: |
+      \getenv app_password APP_DB_PASSWORD
+      CREATE ROLE enlace_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'app_password';

@@ -1,0 +1,32 @@
+[project]
+name = "enlace-rural-hub-backend"
+version = "0.1.0"
+description = "Backend de Enlace Rural Hub"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "fastapi>=0.115",
+    "pyjwt>=2.9",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0.36",
+    "uvicorn>=0.32",
+    "polars>=2.2.0",
+    "fastexcel>=0.22.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "openpyxl>=3.1.5",
+    "pytest>=8.3",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v -p no:cacheprovider"

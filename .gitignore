@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Enlace Rural Hub: datos personales, secretos y respaldos ---
+# Este repositorio es PÚBLICO: solo código. No uses `git add -f` con estos archivos.
+.env.*
+!.env.example
+*.xls
+*.xlsx
+*.xlsm
+*.ods
+*.csv
+*.tsv
+*.pdf
+data/
+datos/
+capturas/
+backups/
+respaldos/
+*.dump
+*.dump.sha256
+*.sql.gz
+.DS_Store
+# Única excepción: archivos de prueba con datos ficticios
+!backend/tests/fixtures/*_sintetico.xlsx

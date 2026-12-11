@@ -1,0 +1,11 @@
+# Solo para desarrollo: Compose lo carga automáticamente.
+# Usa 5433 para no chocar con otro PostgreSQL instalado en 5432.
+# 127.0.0.1 permite conexiones desde esta computadora, no desde la red.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+
+  api:
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
