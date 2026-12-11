@@ -44,12 +44,13 @@ class Sesion:
     """
 
     usuario_id: int
-    integrante_id: int
+    integrante_id: int | None  # None: cuenta de administración
     rol: CodigoRol
-    comunidad_id: int
+    comunidad_id: int | None
     microproyecto_id: int | None
     debe_cambiar_password: bool
     expira_en: datetime | None = None
+    es_administracion: bool = False
 
 
 def crear_token(sesion: Sesion, secreto: str) -> tuple[str, datetime]:
@@ -62,6 +63,7 @@ def crear_token(sesion: Sesion, secreto: str) -> tuple[str, datetime]:
         "com": sesion.comunidad_id,
         "mp": sesion.microproyecto_id,
         "dcp": sesion.debe_cambiar_password,
+        "adm": sesion.es_administracion,
         "iat": ahora,
         "exp": expira,
     }
@@ -77,14 +79,18 @@ def leer_token(token: str, secreto: str) -> Sesion:
         options={"require": ["sub", "exp", "iat"]},
     )
     try:
+        administracion = claims.get("adm") is True
+        if administracion and (claims["itg"] is not None or claims["rol"] != CodigoRol.MESA):
+            raise ValueError("Cuenta de administración inconsistente")
         return Sesion(
             usuario_id=int(claims["sub"]),
-            integrante_id=int(claims["itg"]),
+            integrante_id=None if administracion else int(claims["itg"]),
             rol=CodigoRol(claims["rol"]),
-            comunidad_id=int(claims["com"]),
+            comunidad_id=None if administracion else int(claims["com"]),
             microproyecto_id=claims["mp"],
             debe_cambiar_password=bool(claims["dcp"]),
             expira_en=datetime.fromtimestamp(claims["exp"], UTC),
+            es_administracion=administracion,
         )
     except (KeyError, ValueError, TypeError) as error:
         raise jwt.InvalidTokenError("Token incompleto") from error

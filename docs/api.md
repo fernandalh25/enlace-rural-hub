@@ -125,9 +125,21 @@ scripts/limpiar_demo.sh --confirmar
 
 El script hace un respaldo y no borra nada si encuentra una cuenta o una importación real.
 
+## Cuenta de administración
+
+Es una cuenta con los permisos de Mesa que no corresponde a ninguna persona: no tiene
+puntos, comunidad ni microproyecto y no aparece en los listados. En `/api/auth/me`
+devuelve `es_administracion: true` e `integrante: null`. Sus movimientos aparecen como
+registrados por "Administración del sistema". Solo se crea desde la terminal:
+
+```bash
+docker compose run --rm herramientas python -m app.admin crear-administracion \
+  --email persona@correo.com
+```
+
 ## Primera cuenta de Mesa
 
-Después de la carga real, con el id de la persona:
+Para dar el rol de Mesa y una cuenta a una persona ya cargada, con su id:
 
 ```bash
 docker compose run --rm herramientas python -m app.admin crear-mesa \

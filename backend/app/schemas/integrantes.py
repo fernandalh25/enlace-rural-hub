@@ -31,6 +31,8 @@ class TipoCatalogo(BaseModel):
 
 class Catalogos(BaseModel):
     periodo_abierto: str | None
+    # Solo se registran actividades posteriores a esta fecha.
+    fecha_corte: date | None
     comunidades: list[Comunidad]
     microproyectos: list[Catalogo]
     roles: list[RolCatalogo]

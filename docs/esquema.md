@@ -44,7 +44,10 @@ respaldo.
   el semestre abierto.
 - **Los lotes evitan duplicados.** Cada registro de la API pertenece a un lote cuyo id
   genera el frontend; enviar dos veces el mismo lote no crea movimientos nuevos.
-- **Lo importado no se cuenta dos veces.** `puntos_iniciales` se tomará de "Debes".
+- **Las cuentas de administración no son personas.** `usuarios.integrante_id` es
+  `NULL` solo cuando `es_administracion` es verdadero (`ck_usuarios_administracion`).
+- **Lo importado no se cuenta dos veces.** `puntos_iniciales` se toma de "Debes" y
+  `periodos.fecha_corte` impide registrar otra vez actividades que ya venían en la carga.
   `cortes_importados` guarda el desglose original como historial y no se suma al saldo.
   Sus conteos aceptan `NULL` para distinguir una celda vacía de un 0.
 
@@ -54,10 +57,10 @@ respaldo.
 |---|---|
 | Cantidades, motivos, fechas y datos únicos | Restricciones de PostgreSQL |
 | Un rol y un microproyecto a la vez | `EXCLUDE` en PostgreSQL |
-| Periodo abierto, cantidades enteras y reversos correctos | Trigger |
+| Periodo abierto, fecha de corte, cantidades enteras y reversos correctos | Trigger |
 | Peso vigente, máximo anual y traslado de saldos | Servicios de Python |
 | Registro en la auditoría | Servicios, en la misma transacción que el cambio |
-| Permisos por rol, comunidad y proyecto | API (pendiente) |
+| Permisos por rol, comunidad y proyecto | API |
 
 Al escribir directamente en la base se omiten las reglas de los servicios. La
 aplicación siempre debe usarlos.

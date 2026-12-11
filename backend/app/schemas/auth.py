@@ -42,7 +42,8 @@ class PersonaSesion(BaseModel):
 class Yo(BaseModel):
     usuario_id: int
     email: str
-    integrante: PersonaSesion
+    integrante: PersonaSesion | None  # None en la cuenta de administración
+    es_administracion: bool
     rol: CodigoRol
     alcance_puntos: AlcancePuntos
     puede_administrar: bool

@@ -33,6 +33,19 @@ def autenticar(session: Session, email: str, password: str) -> Sesion | None:
         return None
     if not verificar_password(usuario.password_hash, password):
         return None
+    if usuario.es_administracion:
+        if not usuario.activo:
+            return None
+        return Sesion(
+            usuario_id=usuario.id,
+            integrante_id=None,
+            rol=CodigoRol.MESA,
+            comunidad_id=None,
+            microproyecto_id=None,
+            debe_cambiar_password=usuario.debe_cambiar_password,
+            es_administracion=True,
+        )
+    assert usuario.integrante_id is not None
     integrante = session.get_one(Integrante, usuario.integrante_id)
     if not usuario.activo or not integrante.activo:
         return None
@@ -88,6 +101,35 @@ def crear_cuenta(
         entidad="usuarios",
         entidad_id=usuario.id,
         despues={"integrante_id": integrante_id, "email": email},
+    )
+    return usuario, temporal
+
+
+def crear_administracion(session: Session, email: str) -> tuple[Usuario, str]:
+    """Cuenta sin persona y con permisos de Mesa. Solo se crea desde la terminal."""
+    email = normalizar_correo(email)
+    if not _PATRON_CORREO.match(email) or len(email) > 254:
+        raise ReglaDeNegocioError("El correo no es válido")
+    if session.scalar(select(Usuario.id).where(Usuario.email == email)):
+        raise ConflictoError("Ese correo ya está registrado")
+
+    temporal = generar_password_temporal()
+    usuario = Usuario(
+        integrante_id=None,
+        es_administracion=True,
+        email=email,
+        password_hash=hash_password(temporal),
+        debe_cambiar_password=True,
+    )
+    session.add(usuario)
+    session.flush()
+    registrar_auditoria(
+        session,
+        usuario_id=None,
+        accion="CREAR_CUENTA_ADMINISTRACION",
+        entidad="usuarios",
+        entidad_id=usuario.id,
+        despues={"email": email},
     )
     return usuario, temporal
 

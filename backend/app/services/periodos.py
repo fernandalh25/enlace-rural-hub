@@ -94,6 +94,35 @@ def inscribir(
     return inscripcion
 
 
+def fijar_corte(
+    session: Session, codigo: str, fecha: date, *, usuario_id: int | None
+) -> Periodo:
+    """Las actividades hasta `fecha` ya están en la carga y no se pueden registrar."""
+    periodo_id = session.scalar(select(Periodo.id).where(Periodo.codigo == codigo))
+    if periodo_id is None:
+        raise ReglaDeNegocioError("El periodo no existe")
+    periodo = bloquear_periodo(session, periodo_id, exclusivo=True)
+    if periodo.estado != EstadoPeriodo.ABIERTO:
+        raise ReglaDeNegocioError("El periodo no está abierto")
+    if periodo.fecha_inicio and fecha < periodo.fecha_inicio:
+        raise ReglaDeNegocioError("La fecha de corte es anterior al inicio del periodo")
+    if periodo.fecha_fin and fecha > periodo.fecha_fin:
+        raise ReglaDeNegocioError("La fecha de corte es posterior al fin del periodo")
+    antes = periodo.fecha_corte
+    periodo.fecha_corte = fecha
+    session.flush()
+    registrar_auditoria(
+        session,
+        usuario_id=usuario_id,
+        accion="FIJAR_CORTE",
+        entidad="periodos",
+        entidad_id=periodo.id,
+        antes={"fecha_corte": antes.isoformat() if antes else None},
+        despues={"fecha_corte": fecha.isoformat()},
+    )
+    return periodo
+
+
 def trasladar_saldos(
     session: Session, origen_id: int, destino_id: int, *, usuario_id: int
 ) -> list[IntegrantePeriodo]:

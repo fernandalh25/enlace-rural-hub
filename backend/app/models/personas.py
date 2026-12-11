@@ -49,9 +49,11 @@ class Usuario(Base):
     __tablename__ = "usuarios"
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
-    integrante_id: Mapped[int] = mapped_column(
+    # NULL solo en cuentas de administración (ck_usuarios_administracion).
+    integrante_id: Mapped[int | None] = mapped_column(
         ForeignKey("integrantes.id", ondelete="RESTRICT"), unique=True
     )
+    es_administracion: Mapped[bool] = mapped_column(server_default=text("false"))
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     debe_cambiar_password: Mapped[bool] = mapped_column(server_default=text("true"))

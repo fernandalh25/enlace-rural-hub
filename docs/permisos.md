@@ -14,6 +14,10 @@ incluidos los de Mesa y las coordinaciones.
 | `COORDINADOR_COMUNIDAD` | Los propios y los de todos en su comunidad, incluidos coordinadores, excepto Mesa | No |
 | `VOLUNTARIADO` | Solo los propios, con el desglose completo | No |
 
+- La cuenta de administración tiene los mismos permisos que `MESA`, pero no es una
+  persona del voluntariado (ver [api.md](api.md#cuenta-de-administración)).
+- Si una persona tiene dos cargos, se le asigna el rol con más acceso:
+  `MESA` > `COORDINADOR_COMUNIDAD` > `COORDINADOR` / `COORDINADOR_FAP` > `VOLUNTARIADO`.
 - "Voluntarios" se refiere a personas cuyo rol actual es `VOLUNTARIADO`.
 - El rol, la comunidad y el microproyecto **de quien consulta** se fijan al iniciar
   sesión y duran lo que la sesión (4 horas). Un cambio de rol o una cuenta desactivada

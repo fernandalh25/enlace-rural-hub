@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -57,8 +59,8 @@ def yo(sesion: Sesion = Depends(sesion_actual), session: Session = Depends(get_s
     """Datos para armar el menú. El rol viene de la sesión; los nombres, de la base."""
     email, nombre, comunidad = session.execute(
         select(Usuario.email, Integrante.nombre, Comunidad.nombre)
-        .join(Integrante, Integrante.id == Usuario.integrante_id)
-        .join(Comunidad, Comunidad.id == Integrante.comunidad_id)
+        .outerjoin(Integrante, Integrante.id == Usuario.integrante_id)
+        .outerjoin(Comunidad, Comunidad.id == Integrante.comunidad_id)
         .where(Usuario.id == sesion.usuario_id)
     ).one()
     microproyecto = (
@@ -71,12 +73,15 @@ def yo(sesion: Sesion = Depends(sesion_actual), session: Session = Depends(get_s
     return Yo(
         usuario_id=sesion.usuario_id,
         email=email,
-        integrante=PersonaSesion(
+        integrante=None
+        if sesion.integrante_id is None
+        else PersonaSesion(
             id=sesion.integrante_id,
             nombre=nombre,
             comunidad=comunidad,
             microproyecto=microproyecto,
         ),
+        es_administracion=sesion.es_administracion,
         rol=sesion.rol,
         alcance_puntos=ALCANCE_PUNTOS[sesion.rol],
         puede_administrar=puede_administrar(sesion.rol),
@@ -106,12 +111,4 @@ def cambiar_mi_password(
     """Devuelve una sesión nueva, ya sin la restricción de contraseña temporal."""
     cambiar_password(session, sesion.usuario_id, datos.password_actual, datos.password_nueva)
     session.commit()
-    nueva = Sesion(
-        usuario_id=sesion.usuario_id,
-        integrante_id=sesion.integrante_id,
-        rol=sesion.rol,
-        comunidad_id=sesion.comunidad_id,
-        microproyecto_id=sesion.microproyecto_id,
-        debe_cambiar_password=False,
-    )
-    return _token(nueva, settings)
+    return _token(replace(sesion, debe_cambiar_password=False, expira_en=None), settings)

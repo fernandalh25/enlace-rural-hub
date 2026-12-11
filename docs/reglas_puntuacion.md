@@ -27,17 +27,8 @@ anterior se muestra aparte, como historial importado.
 Una ausencia resta lo mismo que habría sumado la asistencia y aumenta los puntos
 pendientes. Las ausencias se registran con cantidad **positiva**; el peso es negativo.
 
-### Pendiente antes de registrar actividades reales
-
-La tabla de liberación indica 0.5 / 1.5 / 0.25, no 0.7 / 1.3 / 0.2. El total para dos
-semestres, cada uno con 2 simples, 2 dobles y 4 recaudaciones, más 8 días de fase, es:
-
-| Pesos | Total |
-|---|---:|
-| 0.7 / 1.3 / 0.2 (actuales) | 15.6 |
-| 0.5 / 1.5 / 0.25 | 16 |
-
-Mesa debe confirmar los pesos. Si cambian, se actualizarán en una migración. Cada
+Se decidió mantener 0.7 / 1.3 / 0.2 en O26, aunque la tabla de liberación indica
+0.5 / 1.5 / 0.25. Si cambian en otro semestre, se definen en sus reglas. Cada
 movimiento conserva el peso con el que se registró, así que **los movimientos ya
 guardados no se recalculan**.
 
@@ -54,8 +45,17 @@ Se supone que los días del archivo corresponden a la fase de 2026.
 - Quien regresa después de una pausa también conserva su saldo.
 - Para abrir un semestre, primero deben existir sus reglas. No se copian automáticamente.
 
-## Carga inicial
+## Carga inicial y fecha de corte
 
-El archivo de Otoño 2026 será la referencia y "Debes" será el saldo inicial. El
-importador conservará los valores originales y señalará las inconsistencias, pero no las
-corregirá. Mesa debe revisar los casos donde "Debes" no coincide con inicio − realizados.
+"Debes" (`puntos_pendientes`) es el saldo inicial de cada persona importada. El
+importador conserva los valores originales y señala las inconsistencias, pero no las
+corrige. Ver [formato_carga.md](formato_carga.md).
+
+La **fecha de corte** del periodo indica hasta qué día llegan las actividades del
+archivo. Desde entonces no se pueden registrar actividades con esa fecha o anteriores;
+el servicio y el trigger las rechazan. Los ajustes y reversos siguen permitidos.
+
+```bash
+docker compose run --rm herramientas python -m app.admin fijar-corte \
+  --periodo O26 --fecha AAAA-MM-DD
+```

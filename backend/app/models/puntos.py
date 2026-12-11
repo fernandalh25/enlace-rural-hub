@@ -53,6 +53,8 @@ class Periodo(Base):
     )
     fecha_inicio: Mapped[date | None]
     fecha_fin: Mapped[date | None]
+    # Las actividades hasta esta fecha ya vienen en la carga; no se registran de nuevo.
+    fecha_corte: Mapped[date | None]
     puntos_nuevo_ingreso: Mapped[Decimal] = mapped_column(PUNTOS, server_default=text("16"))
     estado: Mapped[str] = mapped_column(String(10), server_default=text("'PLANEADO'"))
 

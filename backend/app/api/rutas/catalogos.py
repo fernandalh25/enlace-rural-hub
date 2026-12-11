@@ -33,6 +33,7 @@ def catalogos(session: Session = Depends(get_session)) -> dict:
     ).mappings()
     return {
         "periodo_abierto": periodo.codigo if periodo else None,
+        "fecha_corte": periodo.fecha_corte if periodo else None,
         "comunidades": session.execute(
             select(Comunidad.id, Comunidad.nombre).order_by(Comunidad.nombre)
         ).mappings().all(),

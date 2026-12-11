@@ -405,6 +405,9 @@ class FiltroMovimientos:
     extra: list = field(default_factory=list)
 
 
+CREADOR_ADMINISTRACION = "Administración del sistema"
+
+
 def _consulta_movimientos(filtro: FiltroMovimientos) -> Select:
     reverso = aliased(MovimientoPuntos)
     creador = aliased(Integrante)
@@ -429,14 +432,14 @@ def _consulta_movimientos(filtro: FiltroMovimientos) -> Select:
             .exists()
             .label("revertido"),
             MovimientoPuntos.creado_en,
-            creador.nombre.label("creado_por_nombre"),
+            func.coalesce(creador.nombre, CREADOR_ADMINISTRACION).label("creado_por_nombre"),
         )
         .join(IntegrantePeriodo, IntegrantePeriodo.id == MovimientoPuntos.integrante_periodo_id)
         .join(Periodo, Periodo.id == IntegrantePeriodo.periodo_id)
         .join(TipoMovimiento, TipoMovimiento.id == MovimientoPuntos.tipo_id)
         .outerjoin(LoteMovimientos, LoteMovimientos.id == MovimientoPuntos.lote_id)
         .join(Usuario, Usuario.id == MovimientoPuntos.creado_por)
-        .join(creador, creador.id == Usuario.integrante_id)
+        .outerjoin(creador, creador.id == Usuario.integrante_id)
     )
     if filtro.integrante_id is not None:
         consulta = consulta.where(IntegrantePeriodo.integrante_id == filtro.integrante_id)

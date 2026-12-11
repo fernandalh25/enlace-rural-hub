@@ -132,6 +132,12 @@ def _agregar_con_regla(
     inscripcion, periodo = _bloquear_inscripcion(session, inscripcion_id)
     tipo = session.scalars(select(TipoMovimiento).where(TipoMovimiento.codigo == codigo)).one()
     regla = _obtener_regla(session, periodo, tipo)
+    if clase == ClaseMovimiento.REGISTRO and fecha and periodo.fecha_corte:
+        if fecha <= periodo.fecha_corte:
+            raise ReglaDeNegocioError(
+                f"Las actividades hasta el {periodo.fecha_corte:%d/%m/%Y} ya están incluidas"
+                " en la carga del periodo. Registra solo actividades posteriores."
+            )
     if regla.cantidad_maxima is not None and fecha and fecha.year != periodo.anio:
         raise ReglaDeNegocioError("La fecha debe corresponder al año del periodo")
     _validar_maximo_anual(session, inscripcion, periodo, tipo, regla, cantidad)
