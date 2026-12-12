@@ -5,6 +5,9 @@ import { borradores } from "@/auth/borradores";
 const responder = (estado: number, cuerpo: unknown) =>
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(cuerpo), { status: estado }));
 
+/** Espera a que la promesa falle y devuelve el error. */
+const fallo = (p: Promise<unknown>) => p.then(() => { throw new Error("debía fallar"); }, (e: ErrorApi) => e);
+
 afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
@@ -22,7 +25,7 @@ describe("cliente de la API", () => {
 
   it("muestra el mensaje de la API y conserva el cuerpo del 422", async () => {
     responder(422, { detalle: "Lote inválido", errores: [{ indice: 0, integrante_id: 4, detalle: "x" }] });
-    const error = await api("/movimientos", { metodo: "POST", cuerpo: {} }).catch((e) => e);
+    const error = await fallo(api("/movimientos", { metodo: "POST", cuerpo: {} }));
     expect(error).toBeInstanceOf(ErrorApi);
     expect(error.message).toBe("Lote inválido");
     expect(error.cuerpo.errores).toHaveLength(1);
@@ -38,7 +41,7 @@ describe("cliente de la API", () => {
 
   it("distingue la falta de red", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
-    const error = await api("/catalogos").catch((e) => e);
+    const error = await fallo(api("/catalogos"));
     expect(error.esDeRed).toBe(true);
   });
 });

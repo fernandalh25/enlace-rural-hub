@@ -91,8 +91,8 @@ export function Integrantes() {
       )}
 
       <Tarjeta className="p-4">
-        <div className="grid gap-3 md:grid-cols-[2fr_repeat(5,1fr)]">
-          <label className="relative">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <label className="relative sm:col-span-2 lg:col-span-5">
             <span className="sr-only">Buscar por nombre</span>
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tenue" aria-hidden />
             <Entrada
@@ -104,19 +104,19 @@ export function Integrantes() {
             />
           </label>
           <Filtro etiqueta="Comunidad" valor={filtros.comunidad_id} alCambiar={(v) => cambiar({ comunidad_id: v ? Number(v) : undefined })}>
-            <option value="">Todas las comunidades</option>
+            <option value="">Todas</option>
             {catalogos?.comunidades.map((c) => (
               <option key={c.id} value={c.id}>{c.nombre}</option>
             ))}
           </Filtro>
           <Filtro etiqueta="Microproyecto" valor={filtros.microproyecto_id} alCambiar={(v) => cambiar({ microproyecto_id: v ? Number(v) : undefined })}>
-            <option value="">Todos los microproyectos</option>
+            <option value="">Todos</option>
             {catalogos?.microproyectos.map((m) => (
               <option key={m.id} value={m.id}>{m.codigo}</option>
             ))}
           </Filtro>
           <Filtro etiqueta="Rol" valor={filtros.rol} alCambiar={(v) => cambiar({ rol: (v || undefined) as CodigoRol | undefined })}>
-            <option value="">Todos los roles</option>
+            <option value="">Todos</option>
             {catalogos?.roles.map((r) => (
               <option key={r.codigo} value={r.codigo}>{NOMBRE_ROL[r.codigo]}</option>
             ))}
@@ -220,9 +220,9 @@ function Filtro({
   children: React.ReactNode;
 }) {
   return (
-    <label>
-      <span className="sr-only">{etiqueta}</span>
-      <Seleccion value={valor ?? ""} onChange={(e) => alCambiar(e.target.value)} aria-label={etiqueta}>
+    <label className="flex flex-col gap-1">
+      <span className="text-xs font-medium text-tenue">{etiqueta}</span>
+      <Seleccion value={valor ?? ""} onChange={(e) => alCambiar(e.target.value)}>
         {children}
       </Seleccion>
     </label>

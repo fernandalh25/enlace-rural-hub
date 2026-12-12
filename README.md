@@ -3,8 +3,8 @@
 Plataforma web modular para la gestión de Enlace Rural. La primera etapa es el
 sistema de puntos de voluntariado.
 
-**Estado:** están listos la base de datos, la API y los respaldos. Faltan el
-importador y el frontend.
+**Estado:** están listos la base de datos, la API, el importador, los respaldos y
+el frontend del módulo Voluntariado (etapa 1).
 
 > Este repositorio es público. No subas datos personales, archivos de puntos,
 > respaldos ni contraseñas.
@@ -29,11 +29,20 @@ levanta PostgreSQL y la API. Antes de aplicar nuevas migraciones, ejecuta
 
 | Servicio | Dirección (solo desde esta computadora) |
 |---|---|
+| **Frontend** | <http://127.0.0.1:5173> |
 | API y documentación | <http://127.0.0.1:8000/docs> |
 | PostgreSQL | `127.0.0.1:5433`, base `enlace_rural` |
 
-Para probar el frontend sin datos reales, consulta "Datos de prueba" en
-[docs/api.md](docs/api.md).
+## Demostración con datos ficticios
+
+Levanta otra copia completa (base en memoria, puerto 5174) que nunca toca los datos
+reales. Las cuentas terminan en `@demo.invalid` y usan la contraseña `demo-enlace-2026`
+(por ejemplo, `mesa@demo.invalid` o `voluntario@demo.invalid`).
+
+```bash
+docker compose -f docker-compose.demo.yml up -d --build --wait   # http://127.0.0.1:5174
+docker compose -f docker-compose.demo.yml down                    # borra la demo
+```
 
 > **macOS e iCloud:** si el Escritorio o Documentos se sincronizan con iCloud, macOS
 > puede dejar archivos del proyecto solo en la nube. Docker no puede leerlos. Conviene
@@ -50,6 +59,11 @@ docker compose -f docker-compose.test.yml down
 
 # Persistencia, respaldo, restauración y limpieza de datos de prueba
 scripts/test_persistencia.sh
+
+# Frontend: unitarias y de extremo a extremo (con la demo levantada)
+cd frontend && npm ci && npm test
+npx playwright install --only-shell chromium   # una vez
+npm run e2e
 ```
 
 ## Estructura
@@ -62,6 +76,7 @@ backend/app/schemas/     datos de entrada y salida de la API
 backend/app/services/    reglas de puntos, cuentas, lotes y consultas
 backend/migrations/      esquema y datos iniciales (Alembic)
 backend/tests/           pruebas con datos ficticios
+frontend/                interfaz web (React + Vite, servida por Nginx)
 scripts/                 respaldo, restauración y limpieza de datos de prueba
 docs/                    documentación
 ```
@@ -74,6 +89,7 @@ docs/                    documentación
 - [Permisos](docs/permisos.md)
 - [Persistencia y respaldos](docs/respaldos.md)
 - [Formato de carga de un semestre](docs/formato_carga.md)
+- [Especificaciones del frontend](docs/frontend_especificaciones.md)
 
 ## Licencia
 
