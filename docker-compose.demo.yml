@@ -1,0 +1,74 @@
+# Demostración con datos ficticios (app.demo): otro proyecto, base en memoria y
+# puerto 5174. Nunca usa el volumen con los datos reales; al bajarlo, todo se borra.
+#
+#   docker compose -f docker-compose.demo.yml up -d --build --wait
+#   → http://127.0.0.1:5174  (cuentas @demo.invalid, contraseña demo-enlace-2026)
+#   docker compose -f docker-compose.demo.yml down
+name: enlace-rural-hub-demo
+
+x-base: &base
+  DB_HOST: postgres
+  DB_NAME: enlace_rural_demo
+  DB_APP_PASSWORD: solo_demo_app
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: enlace_rural_demo
+      POSTGRES_USER: enlace_owner
+      POSTGRES_PASSWORD: solo_demo
+      APP_DB_PASSWORD: solo_demo_app
+    tmpfs:
+      - /var/lib/postgresql/data
+    configs:
+      - source: crear_usuario_app
+        target: /docker-entrypoint-initdb.d/01-crear-usuario-app.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # Migra la base y carga los datos ficticios; termina al acabar.
+  preparar:
+    build: ./backend
+    environment:
+      <<: *base
+      DB_OWNER_USER: enlace_owner
+      DB_OWNER_PASSWORD: solo_demo
+    command: sh -c "alembic upgrade head && python -m app.demo"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *base
+      JWT_SECRET: solo-demo-no-usar-en-produccion-0123456789
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/salud')"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      preparar:
+        condition: service_completed_successfully
+
+  frontend:
+    build:
+      context: ./frontend
+      target: runtime
+    ports:
+      - "127.0.0.1:5174:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+configs:
+  crear_usuario_app:
+    content: |
+      \getenv app_password APP_DB_PASSWORD
+      CREATE ROLE enlace_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'app_password';

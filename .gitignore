@@ -244,3 +244,8 @@ respaldos/
 .DS_Store
 # Única excepción: archivos de prueba con datos ficticios
 !backend/tests/fixtures/*_sintetico.xlsx
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo

@@ -43,6 +43,21 @@ services:
       postgres:
         condition: service_healthy
 
+  # Interfaz web. Nginx sirve los archivos compilados y envía /api/ a la API,
+  # así el navegador ve un solo origen (sin CORS).
+  frontend:
+    image: enlace-rural-hub-frontend
+    build:
+      context: ./frontend
+      target: runtime
+    restart: unless-stopped
+    # Solo desde esta computadora.
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
   # Comandos puntuales (migraciones, datos de prueba). No arranca con `docker compose up`.
   herramientas:
     image: enlace-rural-hub-backend

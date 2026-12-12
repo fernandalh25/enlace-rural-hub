@@ -1,8 +1,6 @@
 # Especificaciones del frontend (etapa 1: sistema de puntos)
 
-Este documento dice **qué** debe hacer el frontend, no **cómo** construirlo. Sirve como
-base común para preparar varias propuestas y compararlas con los mismos criterios (ver
-la sección 9).
+Este documento consolida los requisitos funcionales y la propuesta visual B, Portal de comunidades. Es la especificación de implementación para la primera etapa. Las reglas y contratos de la API existente prevalecen sobre los ejemplos visuales.
 
 La API ya existe y no cambia para el frontend. Los detalles de cada endpoint están en
 [api.md](api.md); los permisos, en [permisos.md](permisos.md), y las reglas de puntos, en
@@ -28,8 +26,7 @@ ve depende de su rol.
   puntos, tampoco en ejemplos, capturas o pruebas. Para probar se usan los datos de
   `app.demo`, con una base separada.
 - Hoy la API acepta solicitudes de otro origen solo desde `http://localhost:5173`
-  (`cors_origins`). La propuesta debe decir si usa ese origen, si cambia la
-  configuración o si sirve el frontend y la API en el mismo origen (proxy).
+  (`cors_origins`). Se servirá el frontend y la API en un mismo origen mediante proxy; no se requiere ampliar CORS.
 - Todo en **español**. Los números con 2 decimales; las fechas en formato `dd/mm/aaaa`.
 
 ## 3. Usuarios
@@ -76,7 +73,7 @@ Prioridad: **P1** es indispensable para la primera versión; **P2** puede espera
 - `GET /api/integrantes`. Columnas: nombre, comunidad, microproyecto, rol, puntos al
   inicio, acumulados y pendientes.
 - Búsqueda por nombre; filtros de comunidad, microproyecto, rol, activo y periodo.
-- Resumen arriba: personas, con puntos pendientes y promedio de pendientes.
+- Resumen arriba: total de integrantes y cantidad de integrantes con puntos pendientes. No calcular ni mostrar promedios de puntos pendientes ni rankings.
 - Los puntos negativos se muestran como "a favor" y se distinguen a simple vista.
 - Paginación (hoy cabe en una página, pero la API pagina).
 - Al elegir a una persona se abre 4.5.
@@ -177,7 +174,7 @@ brigada.
 - Publicarlo en internet: por ahora corre en `127.0.0.1`.
 - Notificaciones o correos.
 
-## 8. Qué debe entregar cada propuesta
+## 8. Entregables de implementación
 
 1. La tecnología (framework, lenguaje y biblioteca de componentes, si usa una) y por qué.
 2. Cómo se integra a Docker Compose: servicio, puerto y relación con la API (CORS o
@@ -189,14 +186,14 @@ brigada.
 7. Plan de pruebas.
 8. Orden de construcción y lo que se puede mostrar al final de cada paso.
 
-## 9. Criterios para comparar
+## 9. Criterios de aceptación
 
 | Criterio | Pregunta | Peso sugerido |
 |---|---|---|
 | Cobertura | ¿Cubre todo lo P1 de la sección 4? | Alto |
 | Registro en lote | ¿Qué tan rápido y seguro es capturar una brigada de 20 personas? | Alto |
 | Respeto a las reglas | ¿Maneja fecha de corte, todo o nada, `lote_id`, 404/403 y sesión? | Alto |
-| Simplicidad | ¿Cuántas piezas y dependencias agrega? ¿Lo entiende alguien nuevo? | Medio |
+| Simplicidad | ¿El código tiene pocas dependencias y es comprensible para un nuevo integrante? | Medio |
 | Crecimiento | ¿Es fácil agregar Brigadas, Presupuestos y FAP? | Medio |
 | Seguridad | ¿Cómo guarda el token? ¿Hay riesgo de subir datos al repo? | Medio |
 | Tiempo | ¿Puede estar lista la parte P1 para el martes 15/12/2026? | Alto |
@@ -206,3 +203,260 @@ brigada.
 - **Entrega: martes 15/12/2026.** Se construye primero todo lo P1; lo P2 entra solo si
   sobra tiempo.
 - Solo computadora; colores verdes; una actividad por registro.
+
+---
+
+# 11. Diseño elegido: Portal de comunidades
+
+## 11.1 Concepto
+
+Una plataforma modular, cálida, minimalista e institucional, identificable como un espacio de Enlace Rural. La experiencia no debe parecer un ERP genérico. El portal prioriza la identidad comunitaria, mientras que las pantallas de captura privilegian la productividad de Mesa.
+
+- Interfaz de escritorio, con adaptación básica a ventanas angostas.
+- Fondos crema, tarjetas claras, espacios en blanco, ilustraciones rurales discretas e iconografía lineal.
+- Bordes moderadamente redondeados, sombras suaves, contraste accesible.
+- Sin rankings, comparaciones competitivas ni promedio de puntos pendientes.
+- No inventar métricas, reglas, estados o módulos funcionales.
+
+## 11.2 Sistema visual
+
+| Token | Color | Uso |
+|---|---|---|
+| Primario | `#234D36` | Encabezado, botones principales, títulos |
+| Secundario | `#658357` | Acentos, iconos, progreso semestral |
+| Salvia | `#C3D1B5` | Ilustraciones, fondos suaves |
+| Crema | `#F6F3EA` | Fondo de página |
+| Texto | `#303D32` | Texto principal |
+| Superficie | `#FFFFFF` | Formularios, tablas y tarjetas |
+| Fondo destacado | `#E1E8D7` | Bienvenida y encabezado de expediente |
+
+- Títulos: DM Sans. Texto: Inter. Empaquetar las fuentes localmente o usar alternativas del sistema; no depender de internet.
+- Iconos: Lucide, coherentes y acompañados de texto cuando sean acciones.
+- Usar colores semánticos accesibles para éxito, error, advertencia y neutral; no comunicar estados solo con color.
+- Espaciado consistente, foco visible, etiquetas y navegación por teclado.
+- Ilustraciones vectoriales originales de paisaje rural, colinas y vegetación en login e inicio; no usar imágenes de personas reales.
+- El logotipo tipográfico provisional «enlace rural. / HUB» no sustituye una identidad gráfica oficial si posteriormente se proporciona.
+
+## 11.3 Navegación global
+
+Encabezado verde bosque con marca, periodo, identidad, rol y comunidad (cuando aplique). Menú de cuenta con cambio de contraseña y cierre de sesión. El administrador aparece como «Administración del sistema».
+
+El menú principal es un portal de tarjetas y no un dashboard de estadísticas. Dentro de Voluntariado hay navegación horizontal con Inicio, Integrantes y, exclusivamente para Mesa/Administración con permisos, Registrar actividad. Administración de personas es P2.
+
+| Rol | Entrada tras autenticación | Navegación |
+|---|---|---|
+| Administración | Portal | Integrantes, registro, ajustes y reversos; sin puntos propios |
+| MESA | Portal | Integrantes, registro, ajustes y reversos; administración P2 |
+| COORDINADOR_COMUNIDAD | Portal | Integrantes de su comunidad, excepto Mesa, y expediente |
+| COORDINADOR / COORDINADOR_FAP | Portal | Integrantes del ámbito autorizado y expediente |
+| VOLUNTARIADO | Mi progreso | Expediente propio y menú de cuenta |
+
+Usar `modulo_inicial`, `modulos`, `puede_editar` y los demás permisos de la respuesta de API. No inferir autorización por una ruta, filtro o estado local. La API determina el alcance final.
+
+### Inicio y menú de módulos (P1)
+
+- Tarjeta superior de bienvenida con ilustración rural, periodo y texto breve: «Conectamos personas, comunidades y proyectos».
+- Cuadrícula de dos columnas:
+  - Voluntariado: tarjeta verde oscuro, acceso activo, sistema de puntos e integrantes.
+  - Brigadas: tarjeta clara, «Próximamente».
+  - Presupuestos: tarjeta clara, «Próximamente».
+  - FAP: tarjeta clara, «Próximamente».
+- No mostrar enlaces operativos a módulos aún no implementados; respetar estados sin acceso devueltos por API.
+- Pie discreto: Enlace Rural Hub · Construyendo comunidad.
+
+### Login y cambio de contraseña (P1)
+
+Composición de dos columnas: panel verde con marca, paisaje y frase «Juntos construimos comunidad»; panel claro con formulario. Incluir control para mostrar/ocultar contraseña, estado de carga y errores accesibles. No revelar existencia de correos. La pantalla de cambio obligatorio mantiene la misma estética y no permite navegar a módulos antes de completarlo.
+
+### Lista de integrantes (P1)
+
+- Título «Nuestra comunidad», subtítulo de consulta y botón Registrar actividad si existe permiso y periodo abierto.
+- Únicos indicadores generales: total de integrantes del alcance consultado y cantidad con puntos pendientes. Usar datos completos del alcance correspondiente, no confundir el tamaño de una página con el total. Si la API no proporciona agregados, obtener las páginas necesarias de forma eficiente o no mostrar un indicador inexacto.
+- Búsqueda por nombre y filtros de comunidad, microproyecto, rol, activo y periodo.
+- Tabla con nombre, comunidad, microproyecto, rol, puntos al inicio, acumulados, pendientes y acceso a expediente.
+- Saldo positivo: pendiente; cero: sin puntos pendientes; saldo negativo: mostrar magnitud y «a favor». No asumir liberación administrativa por el saldo si la API distingue ese estado.
+- Paginación y estados de carga, error y sin resultados.
+- Como mejora opcional, tarjetas de Saucillo, Huehuetlilla y Plomosas con cantidad de integrantes dentro del alcance autorizado; pulsar una tarjeta aplica el filtro de comunidad. No reemplaza la tabla ni bloquea el P1. Los conteos vienen de datos autorizados.
+
+### Expediente / Mi progreso (P1)
+
+- Encabezado salvia con iniciales o icono de persona, nombre, comunidad, microproyecto, rol y periodo.
+- Tres tarjetas: pendientes al inicio, acumulados y saldo actual. Destacar el saldo actual con fondo verde bosque.
+- Progreso histórico en gráfico circular de avance (valor de `liberacion_pct`); mostrar referencia a 16.00 puntos.
+- Progreso semestral en barra horizontal independiente, con `puntos_semestre`, `meta_semestre`, `semestre_pct` y mensaje de cumplimiento de API. No sustituir los puntos semestrales por acumulados históricos ni asumir meta fija de 5.
+- Limitar visualmente el relleno de la barra al rango 0–100%; conservar valor textual de la API si corresponde.
+- Pestañas: Actividades, Movimientos y Administración (esta última solo si llega el bloque autorizado).
+- Actividades: tabla dinámica por periodo, distinguir celda vacía (—) de cero, mostrar fase de contacto en días.
+- Movimientos: todos los campos definidos en 4.5; indicar reversos, motivo y estado; botones Registrar movimiento, Ajuste y Revertir si corresponde.
+- Voluntariado usa el mismo componente, sin navegación administrativa ni acceso a otros expedientes.
+- Coordinadores: consulta sin edición.
+
+### Registro en lote (P1)
+
+Una pantalla eficiente, con dos secciones y confirmación final:
+
+1. **Datos de actividad:** descripción, tipo, fecha.
+2. **Participantes:** búsqueda y filtros por comunidad y microproyecto; selección múltiple y estado individual.
+3. **Revisión:** actividad, fecha, personas, asistencias/ausencias o días de contacto, impacto por persona y confirmación.
+
+- Diferenciar «Sin registrar», «Asistió» y «Faltó». La ausencia explícita no equivale a dejar a alguien sin seleccionar.
+- Acciones rápidas para marcar como asistió o faltó a las personas visibles; confirmar visualmente el alcance de la acción y permitir corregir cada fila.
+- Mantener selecciones al cambiar filtros; mostrar el total seleccionado, incluidos los integrantes ocultos por filtros.
+- Para fase de contacto, capturar 1–8 días por persona seleccionada; cero o vacío significa no seleccionado, no enviar como movimiento.
+- Los pesos se consultan de catálogos; la previsualización es informativa. La API valida y calcula el resultado definitivo.
+- Una actividad por lote. No mezclar tipos o fechas en el mismo registro.
+- Deshabilitar envío durante la solicitud. Conservar UUID, captura y respuesta de error conforme al apartado 4.6.
+- Mostrar éxito solamente tras respuesta exitosa de API; informar lotes repetidos sin duplicar movimientos.
+- Tras guardado correcto, invalidar las consultas afectadas y permitir iniciar una nueva actividad con UUID nuevo.
+- Los ajustes y reversos usan diálogos claros con motivo obligatorio, impacto y confirmación explícita del reverso.
+
+## 12. Bocetos de distribución
+
+Los siguientes bocetos muestran estructura, no datos reales.
+
+~~~text
+LISTA DE INTEGRANTES
+┌────────────────────────────────────────────────────────────┐
+│ enlace rural. HUB                     Mesa · O26 · Cuenta │
+├────────────────────────────────────────────────────────────┤
+│ Inicio    Integrantes    Registrar actividad              │
+├────────────────────────────────────────────────────────────┤
+│ Nuestra comunidad                    + Registrar actividad│
+│ [Total integrantes]             [Con puntos pendientes]   │
+│ Buscar | Comunidad | Microproyecto | Rol | Activo | Periodo │
+│ Nombre | Comunidad | Microproyecto | Rol | Inicio | Acum. │
+│ Pendientes | Ver expediente                               │
+│ ...                                                       │
+│                                          Paginación       │
+└────────────────────────────────────────────────────────────┘
+
+EXPEDIENTE / MI PROGRESO
+┌────────────────────────────────────────────────────────────┐
+│ Persona ficticia · Comunidad · Microproyecto · Rol · O26  │
+│ [Pendientes inicio] [Acumulados] [Saldo actual / a favor]  │
+│ (Avance circular)  Camino a la liberación · meta 16       │
+│ Meta del semestre   [████████░░]   puntos / meta         │
+│ Actividades | Movimientos | Administración (autorización) │
+│ Actividad                         P26             O26     │
+│ Brigadas simples                   —              0      │
+│ Fase de contacto (días)            4              6      │
+└────────────────────────────────────────────────────────────┘
+
+REGISTRO EN LOTE
+┌────────────────────────────────────────────────────────────┐
+│ Registrar actividad                                       │
+│ 01 Datos: descripción | tipo | fecha                      │
+│ 02 Participantes: buscar | comunidad | microproyecto       │
+│ [Marcar visibles asistieron] [Marcar visibles faltaron]    │
+│ Persona        Comunidad        Estado / días      Puntos│
+│ Persona A      Comunidad 1      [Asistió]        [API]    │
+│ Persona B      Comunidad 2      [Faltó]          [API]    │
+│ Persona C      Comunidad 1      [Sin registrar]     —     │
+│ Seleccionados: n                         Revisar registro│
+│ 03 Confirmación: resumen, impacto y guardar               │
+└────────────────────────────────────────────────────────────┘
+~~~
+
+## 13. Arquitectura de implementación
+
+### Stack elegido
+
+- React + TypeScript + Vite.
+- Tailwind CSS y shadcn/ui para componentes personalizados.
+- React Router para rutas y protección de navegación.
+- TanStack Query para consultas, caché e invalidación.
+- React Hook Form para formularios.
+- Lucide para iconos.
+- Vitest y Playwright para pruebas.
+- Dependencias con versiones fijadas y lockfile; evitar librerías innecesarias.
+
+### Docker y comunicación
+
+Construir un servicio `frontend` mediante Dockerfile multietapa: Node prepara y compila el proyecto con el lockfile; Nginx sirve archivos estáticos y redirige `/api/` hacia el servicio `api` por la red interna de Compose, preservando el prefijo. Configurar fallback a index.html exclusivamente para rutas del frontend.
+
+- Puerto público local: `127.0.0.1:5173` hacia el puerto HTTP del contenedor.
+- El frontend utiliza rutas relativas `/api/...`, sin acceder a PostgreSQL.
+- No usar bind mounts ni depender de herramientas instaladas en el host aparte de Docker.
+- No modificar los contratos existentes ni ampliar CORS para este esquema.
+- Levantar con `docker compose up -d --build`; respetar nombres, puertos y healthchecks reales del Compose existente.
+- No incluir secretos, datos reales ni configuraciones privadas en la imagen o el repositorio.
+
+### Organización sugerida
+
+~~~text
+frontend/
+  src/
+    app/                 # App, router, proveedores
+    auth/                # sesión, login, guardas
+    api/                 # cliente HTTP, errores, contratos comunes
+    layouts/             # encabezado, menú, layout de autenticación
+    components/          # componentes compartidos
+    modules/
+      registry.ts        # módulos y rutas habilitables
+      voluntariado/
+        pages/
+        components/
+        services/
+        types.ts
+    styles/              # tokens, fuentes y tema
+  tests/
+  Dockerfile
+  nginx.conf
+  package.json
+  package-lock.json
+~~~
+
+Para agregar Brigadas, Presupuestos o FAP, crear su propio directorio con rutas, páginas, servicios y tipos; registrar el módulo y habilitarlo de acuerdo con los permisos de API. No implementar sus funcionalidades en esta entrega.
+
+### Sesión y estado
+
+- Token en `sessionStorage` para permitir recarga dentro de la pestaña; no usar `localStorage`. Reconocer el riesgo XSS y evitar HTML no confiable.
+- Enviar el token siguiendo el contrato de autenticación real.
+- Al cambiar contraseña, reemplazar token por el nuevo.
+- Al cerrar sesión o vencer el token, limpiar token y cachés de información de usuario; impedir que otra sesión vea datos de la anterior.
+- Ante 401, conservar el borrador en memoria cuando sea viable y restaurarlo únicamente tras autenticación de la misma persona; no mantener datos personales en almacenamiento persistente.
+- Manejar 403, 404, 422, errores de red y estados vacíos según apartados anteriores.
+- No reintentar automáticamente mutaciones con nuevos identificadores; conservar la idempotencia del lote.
+- La API es fuente de verdad para datos, permisos, catálogos, periodos y reglas.
+
+## 14. Plan de pruebas y aceptación
+
+Usar exclusivamente app.demo y base separada.
+
+- [ ] Login válido e inválido, bloqueo y cambio obligatorio de contraseña.
+- [ ] Cambio de contraseña actualiza el token y permite continuar.
+- [ ] Cada rol obtiene navegación y alcance correctos; acceso directo no autorizado es rechazado.
+- [ ] Lista: filtros, búsqueda, paginación, estados vacíos y saldos a favor.
+- [ ] Expediente: avances diferenciados, meta variable, actividades y movimientos.
+- [ ] Mesa: registro de 20 personas en una sola actividad, ausencia explícita, días de contacto.
+- [ ] Filtros de participantes conservan selecciones y acciones masivas afectan solo visibles.
+- [ ] Fecha igual o anterior al corte se rechaza.
+- [ ] Fallo 422 identifica filas y conserva captura; no hay guardado parcial.
+- [ ] Fallo de red conserva lote_id; repetición no duplica registros.
+- [ ] Ajuste con motivo; reverso confirmado y no reversible.
+- [ ] Periodo cerrado o inexistente oculta acciones de registro.
+- [ ] 401, 403 y 404 muestran comportamiento y mensajes correctos.
+- [ ] Cierre de sesión elimina estado privado.
+- [ ] Accesibilidad básica mediante teclado, foco, contraste y etiquetas.
+- [ ] Arranque desde Docker Compose sin herramientas adicionales ni archivos montados.
+- [ ] Cada pantalla operativa carga en menos de un segundo en red local (objetivo, medir).
+- [ ] Repositorio público sin información real ni credenciales.
+- [ ] No se calcula ni se presenta promedio de puntos pendientes en ninguna pantalla.
+
+## 15. Secuencia de implementación
+
+| Paso | Trabajo | Resultado demostrable |
+|---|---|---|
+| 1 | Docker, estructura, tema, cliente API | Frontend local conectado |
+| 2 | Login, sesión, cambiar contraseña, menú de módulos | Acceso por rol |
+| 3 | Lista, filtros, expedientes, Mi progreso, movimientos | Consulta P1 funcional |
+| 4 | Registro en lote, validaciones, revisión, UUID | Captura de actividad funcional |
+| 5 | Ajustes, reversos, errores y pruebas integrales | P1 completo |
+| 6 | Documentación, revisión y entrega del 15/12/2026 | Demostración estable |
+| 7 | Administración de personas y mejoras visuales opcionales | P2 solo si hay tiempo |
+
+No sacrificar requisitos P1 para construir pantallas futuras, tarjetas comunitarias opcionales o decoraciones adicionales.
+
+## 16. Fuentes de verdad y decisiones pendientes
+
+Consultar api.md, permisos.md y reglas_puntuacion.md antes de implementar cada integración. Verificar formas de respuesta, nombres de campos y rutas contra los contratos reales; no inventar endpoints. Confirmar comandos y configuración del Compose existente. La asignación pendiente de coordinadores de Huehuetlilla y Plomosas sigue siendo una tarea de datos/administración, no de diseño visual.
