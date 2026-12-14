@@ -93,3 +93,55 @@ test("cerrar sesión borra la sesión", async ({ page }) => {
   await page.goto("/voluntariado/integrantes");
   await expect(page).toHaveURL(/\/entrar$/);
 });
+
+test("Mesa da de alta a una persona, le crea cuenta y esa persona entra con la contraseña temporal", async ({ page, browser }) => {
+  const nombre = `Voluntario Demo Alta ${Date.now()}`;
+  const correo = `alta.${Date.now()}@demo.invalid`;
+  await entrar(page, "mesa@demo.invalid");
+  await page.goto("/voluntariado/integrantes");
+  await page.getByRole("button", { name: "Dar de alta" }).click();
+  const alta = page.getByRole("dialog", { name: "Dar de alta" });
+  await alta.getByLabel("Nombre completo").fill(nombre);
+  await alta.getByLabel("Comunidad").selectOption("Saucillo");
+  await alta.getByLabel("Microproyecto").selectOption("PDC");
+  await alta.getByRole("button", { name: "Dar de alta" }).click();
+
+  // Expediente nuevo: 16 puntos pendientes.
+  await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
+  await expect(page.getByText("16.00").first()).toBeVisible();
+
+  await page.getByRole("tab", { name: "Administración" }).click();
+  await expect(page.getByText("Sin cuenta.")).toBeVisible();
+  await page.getByRole("button", { name: "Cambiar rol" }).click();
+  await page.getByLabel("Nuevo rol").selectOption("COORDINADOR");
+  await page.getByRole("dialog").getByRole("button", { name: "Cambiar rol" }).click();
+  await expect(page.getByText("Coordinador desde")).toBeVisible();
+
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await page.getByLabel("Correo").fill(correo);
+  await page.getByRole("dialog").getByRole("button", { name: "Crear cuenta" }).click();
+  const temporal = (await page.getByTestId("password-temporal").textContent())!.trim();
+  expect(temporal.length).toBeGreaterThanOrEqual(10);
+  // No se puede cerrar sin confirmar que se copió.
+  await expect(page.getByRole("button", { name: "Listo" })).toBeDisabled();
+  await page.getByLabel("Ya la copié o la anoté.").check();
+  await page.getByRole("button", { name: "Listo" }).click();
+  await expect(page.getByText("Activa · contraseña temporal")).toBeVisible();
+
+  // La persona nueva entra y debe cambiar la contraseña.
+  const otra = await (await browser.newContext()).newPage();
+  await otra.goto("/entrar");
+  await otra.getByLabel("Correo electrónico").fill(correo);
+  await otra.getByLabel("Contraseña", { exact: true }).fill(temporal);
+  await otra.getByRole("button", { name: "Iniciar sesión" }).click();
+  await otra.getByLabel("Contraseña temporal").fill(temporal);
+  await otra.getByLabel("Contraseña nueva", { exact: true }).fill("una-nueva-segura-2026");
+  await otra.getByLabel("Confirma la contraseña nueva").fill("una-nueva-segura-2026");
+  await otra.getByRole("button", { name: "Guardar contraseña" }).click();
+  await expect(otra).not.toHaveURL(/cambiar/);
+
+  // Mesa desactiva la cuenta.
+  await page.getByRole("button", { name: "Desactivar cuenta" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Desactivar" }).click();
+  await expect(page.getByText("Desactivada")).toBeVisible();
+});

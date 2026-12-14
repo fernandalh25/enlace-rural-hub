@@ -145,7 +145,15 @@ export interface Expediente {
   } | null;
 }
 
-export type ClaseMovimiento = "REGISTRO" | "AJUSTE" | "REVERSO";
+export interface Cuenta {
+  email: string;
+  activo: boolean;
+  debe_cambiar_password: boolean;
+  /** Solo llega al crear la cuenta o al restablecer la contraseña. */
+  password_temporal: string | null;
+}
+
+export type ClaseMovimiento ="REGISTRO" | "AJUSTE" | "REVERSO";
 
 export interface Movimiento {
   id: number;

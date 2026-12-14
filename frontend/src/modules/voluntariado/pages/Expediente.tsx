@@ -11,7 +11,8 @@ import { Cargando, ErrorCarga } from "@/components/ui/estados";
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from "@/components/ui/pestanas";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { cn } from "@/utils/cn";
-import { fecha, iniciales, puntos, saldo } from "@/utils/formato";
+import { iniciales, puntos, saldo } from "@/utils/formato";
+import { PanelAdministracion } from "../components/Administracion";
 import { AvanceHistorico, AvanceSemestre } from "../components/Avances";
 import { DialogoAjuste, DialogoRegistro, DialogoReverso } from "../components/Dialogos";
 import { TablaActividades } from "../components/TablaActividades";
@@ -109,7 +110,7 @@ function VistaExpediente({ id, volver, propio }: { id: number; volver?: boolean;
             <TablaMovimientos integranteId={e.id} puedeEditar={puedeEditar} alRevertir={setARevertir} />
           </PanelPestana>
           {e.administracion && (
-            <PanelPestana value="administracion"><Administracion datos={e.administracion} /></PanelPestana>
+            <PanelPestana value="administracion"><PanelAdministracion e={e} /></PanelPestana>
           )}
         </Pestanas>
       </Tarjeta>
@@ -161,43 +162,6 @@ function SaldoActual({ valor }: { valor: number }) {
         {texto}
         {estado === "favor" && <span className="ml-2 text-base font-medium">a favor</span>}
       </p>
-    </div>
-  );
-}
-
-function Administracion({ datos }: { datos: NonNullable<TExpediente["administracion"]> }) {
-  return (
-    <div className="grid gap-6 md:grid-cols-3">
-      <div>
-        <h3 className="mb-2 font-semibold">Cuenta</h3>
-        {datos.cuenta ? (
-          <dl className="space-y-1 text-sm">
-            <dt className="text-tenue">Correo</dt><dd className="break-all">{datos.cuenta.email}</dd>
-            <dt className="text-tenue">Estado</dt>
-            <dd>{datos.cuenta.activo ? "Activa" : "Desactivada"}{datos.cuenta.debe_cambiar_password && " · contraseña temporal"}</dd>
-          </dl>
-        ) : (
-          <p className="text-sm text-tenue">Sin cuenta.</p>
-        )}
-      </div>
-      <Historial titulo="Roles" filas={datos.historial_roles.map((r) => ({ texto: NOMBRE_ROL[r.codigo], desde: r.desde, hasta: r.hasta }))} />
-      <Historial titulo="Microproyectos" filas={datos.historial_microproyectos.map((m) => ({ texto: m.codigo, desde: m.desde, hasta: m.hasta }))} />
-    </div>
-  );
-}
-
-function Historial({ titulo, filas }: { titulo: string; filas: { texto: string; desde: string; hasta: string | null }[] }) {
-  return (
-    <div>
-      <h3 className="mb-2 font-semibold">{titulo}</h3>
-      <ul className="space-y-1 text-sm">
-        {filas.map((f, i) => (
-          <li key={i}>
-            <span className="font-medium">{f.texto}</span>{" "}
-            <span className="text-tenue">desde {fecha(f.desde)}{f.hasta ? ` hasta ${fecha(f.hasta)}` : " (actual)"}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

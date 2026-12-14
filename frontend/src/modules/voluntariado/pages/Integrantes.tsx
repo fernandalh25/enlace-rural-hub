@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { NOMBRE_ROL, type CodigoRol, type FiltrosListado } from "@/api/tipos";
@@ -9,6 +9,7 @@ import { Entrada, Seleccion } from "@/components/ui/campo";
 import { Cargando, ErrorCarga, Vacio } from "@/components/ui/estados";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { puntos } from "@/utils/formato";
+import { DialogoAlta } from "../components/Administracion";
 import { Saldo } from "../components/Saldo";
 import { catalogosQuery, listadoQuery } from "../services/consultas";
 
@@ -52,6 +53,7 @@ export function Integrantes() {
   const { data: catalogos } = useQuery(catalogosQuery());
   const listado = useQuery({ ...listadoQuery(filtros), placeholderData: keepPreviousData });
   const [busqueda, setBusqueda] = useState(filtros.busqueda ?? "");
+  const [alta, setAlta] = useState(false);
 
   // Espera a que se deje de escribir antes de consultar.
   useEffect(() => {
@@ -63,6 +65,7 @@ export function Integrantes() {
 
   const puedeRegistrar =
     yo.modulos.some((m) => m.codigo === "VOLUNTARIADO" && m.acceso === "EDICION") && !!catalogos?.periodo_abierto;
+  const puedeDarDeAlta = yo.puede_administrar && !!catalogos?.periodo_abierto;
   const datos = listado.data;
   const pagina = filtros.pagina ?? 1;
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.resumen.personas / POR_PAGINA)) : 1;
@@ -74,14 +77,22 @@ export function Integrantes() {
           <h1 className="text-3xl font-semibold">Nuestra comunidad</h1>
           <p className="mt-1 text-tenue">Consulta los puntos de las personas a tu alcance.</p>
         </div>
-        {puedeRegistrar && (
-          <Link to="/voluntariado/registrar">
-            <Boton tabIndex={-1}>
-              <Plus className="size-4" aria-hidden /> Registrar actividad
+        <div className="flex flex-wrap gap-2">
+          {puedeDarDeAlta && (
+            <Boton variante="secundario" onClick={() => setAlta(true)}>
+              <UserPlus className="size-4" aria-hidden /> Dar de alta
             </Boton>
-          </Link>
-        )}
+          )}
+          {puedeRegistrar && (
+            <Link to="/voluntariado/registrar">
+              <Boton tabIndex={-1}>
+                <Plus className="size-4" aria-hidden /> Registrar actividad
+              </Boton>
+            </Link>
+          )}
+        </div>
       </div>
+      {puedeDarDeAlta && <DialogoAlta abierto={alta} alCambiar={setAlta} />}
 
       {datos && (
         <div className="grid gap-4 sm:grid-cols-2">
