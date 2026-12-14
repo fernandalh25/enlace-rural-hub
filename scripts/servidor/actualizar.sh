@@ -35,7 +35,8 @@ docker compose build -q
 echo "→ Respaldando la base…"
 BACKUP_DIR="$HOME/respaldos" scripts/backup.sh
 echo "→ Aplicando migraciones pendientes…"
-docker compose run --rm herramientas alembic upgrade head
+# -T y </dev/null: sin esto, "run" lee el resto de este script como su entrada.
+docker compose run -T --rm herramientas alembic upgrade head </dev/null
 echo "→ Reiniciando servicios…"
 docker compose up -d --wait --remove-orphans
 dominio="$(grep '^DOMINIO=' .env | cut -d= -f2)"
