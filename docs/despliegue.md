@@ -29,18 +29,23 @@ Protecciones: firewall (Lightsail y `ufw`) solo con 22, 80 y 443; SSH solo con l
 Desde la computadora, en la raíz del repositorio y con los cambios en un commit:
 
 ```bash
-git archive --format=tar HEAD | ssh enlace-rural-hub 'tar -x -C ~/enlace-rural-hub && rm -f ~/enlace-rural-hub/docker-compose.override.yml'
-ssh enlace-rural-hub 'cd ~/enlace-rural-hub && scripts/backup.sh && docker compose up -d --build --wait'
+scripts/servidor/actualizar.sh
 ```
 
-Si hay una migración nueva, después del respaldo:
-`docker compose run --build --rm herramientas alembic upgrade head`.
+El script deja la carpeta del servidor idéntica al último commit (incluso borra los
+archivos que ya no existen), conserva el `.env` del servidor, compila, hace un
+respaldo, aplica las migraciones pendientes, reinicia y comprueba que responda. Si hay
+cambios sin commit, no sube nada. La versión publicada queda en `~/enlace-rural-hub/VERSION`.
 
 ## Respaldos
 
-- Diario a las 03:15 (hora de México) en `~/respaldos` del servidor; se conservan 14 días.
-- **Descárgalos a otra computadora con regularidad**: si el servidor se pierde, se
-  pierden con él (no se activaron los snapshots automáticos de Lightsail).
+Son archivos de `pg_dump` en el **disco del propio servidor** (`~/respaldos`), no un
+servicio aparte de AWS, así que no tienen costo extra: ocupan unos 66 KB cada uno
+dentro de los 60 GB del plan.
+
+- Diario a las 03:15 (hora de México) y antes de cada actualización; se conservan 14 días.
+- **Si el servidor se pierde, se pierden con él.** Descárgalos a otra computadora con
+  regularidad (no se activaron los snapshots automáticos de Lightsail):
 
 ```bash
 mkdir -p ~/respaldos-enlace-rural-hub/servidor
