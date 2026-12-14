@@ -27,19 +27,6 @@ echo "$commit" > "$temporal/VERSION"
 echo "→ Copiando el commit $commit al servidor…"
 rsync -az --delete --exclude=/.env "$temporal/" "$SERVIDOR:enlace-rural-hub/"
 
-ssh "$SERVIDOR" bash -s <<'REMOTO'
-set -euo pipefail
-cd ~/enlace-rural-hub
-echo "→ Compilando…"
-docker compose build -q
-echo "→ Respaldando la base…"
-BACKUP_DIR="$HOME/respaldos" scripts/backup.sh
-echo "→ Aplicando migraciones pendientes…"
-# -T y </dev/null: sin esto, "run" lee el resto de este script como su entrada.
-docker compose run -T --rm herramientas alembic upgrade head </dev/null
-echo "→ Reiniciando servicios…"
-docker compose up -d --wait --remove-orphans
-dominio="$(grep '^DOMINIO=' .env | cut -d= -f2)"
-curl -fsS "https://$dominio/api/salud" > /dev/null
-echo "✓ Listo: https://$dominio (versión $(cat VERSION))"
-REMOTO
+# La parte remota está en aplicar.sh, ya copiado; stdin cerrado para que ningún
+# comando de docker lo consuma.
+ssh "$SERVIDOR" 'bash ~/enlace-rural-hub/scripts/servidor/aplicar.sh' < /dev/null
