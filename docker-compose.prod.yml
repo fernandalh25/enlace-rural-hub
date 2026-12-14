@@ -1,0 +1,48 @@
+# Producción: se usa junto con docker-compose.yml (en el servidor, el .env define
+# COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml).
+#
+# Caddy es lo único expuesto a internet (80 y 443). Obtiene y renueva solo el
+# certificado HTTPS y envía todo al frontend (Nginx), que a su vez envía /api/ a la API.
+# PostgreSQL y la API no tienen puertos publicados.
+services:
+  frontend:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO:?Define DOMINIO en .env}
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+configs:
+  caddyfile:
+    content: |
+      {$$DOMINIO} {
+        encode zstd gzip
+        header {
+          Strict-Transport-Security "max-age=31536000"
+          Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+          X-Content-Type-Options nosniff
+          Referrer-Policy same-origin
+          Permissions-Policy "camera=(), microphone=(), geolocation=()"
+          -Server
+        }
+        reverse_proxy frontend:8080
+      }
