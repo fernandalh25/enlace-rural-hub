@@ -90,6 +90,7 @@ docs/                    documentación
 - [Persistencia y respaldos](docs/respaldos.md)
 - [Formato de carga de un semestre](docs/formato_carga.md)
 - [Especificaciones del frontend](docs/frontend_especificaciones.md)
+- [Despliegue en AWS Lightsail](docs/despliegue.md)
 
 ## Licencia
 
