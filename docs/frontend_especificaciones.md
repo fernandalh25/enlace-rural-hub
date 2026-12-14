@@ -266,7 +266,7 @@ Usar `modulo_inicial`, `modulos`, `puede_editar` y los demás permisos de la res
 
 ### Login y cambio de contraseña (P1)
 
-Composición de dos columnas: panel verde con marca, paisaje y frase «Juntos construimos comunidad»; panel claro con formulario. Incluir control para mostrar/ocultar contraseña, estado de carga y errores accesibles. No revelar existencia de correos. La pantalla de cambio obligatorio mantiene la misma estética y no permite navegar a módulos antes de completarlo.
+Composición de dos columnas: panel verde con marca, paisaje y frase «Juntes construimos comunidad»; panel claro con formulario. Incluir control para mostrar/ocultar contraseña, estado de carga y errores accesibles. No revelar existencia de correos. La pantalla de cambio obligatorio mantiene la misma estética y no permite navegar a módulos antes de completarlo.
 
 ### Lista de integrantes (P1)
 

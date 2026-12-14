@@ -44,7 +44,7 @@ export function Entrar() {
         <>
           <Marca />
           <PaisajeLogin className="mt-auto w-full" />
-          <p className="font-titulo text-xl font-semibold">Juntos construimos comunidad.</p>
+          <p className="font-titulo text-xl font-semibold">Juntes construimos comunidad.</p>
         </>
       }
     >
