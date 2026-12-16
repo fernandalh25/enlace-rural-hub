@@ -7,9 +7,9 @@ Plataforma web modular para la gestión de Enlace Rural, con dos módulos:
   comprobantes, brigadas y transporte, fondos y responsables, gastos y reembolsos, rifas,
   donativos y eventos, y libro de caja.
 
-**Estado:** los dos módulos tienen listos la base de datos, la API, las cargas, los
-respaldos y el frontend. Presupuesto todavía no está en el servidor: ver
-[plan](docs/presupuesto/plan.md).
+**Estado:** los dos módulos están en producción en
+<https://52-207-50-63.sslip.io> (acceso solo para integrantes con cuenta). Ver
+[despliegue](docs/despliegue.md).
 
 ## Probarlo en un minuto (datos ficticios)
 

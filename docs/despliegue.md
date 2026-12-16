@@ -39,9 +39,9 @@ cambios sin commit, no sube nada. La versión publicada queda en `~/enlace-rural
 
 ## Respaldos
 
-Son archivos de `pg_dump` en el **disco del propio servidor** (`~/respaldos`), no un
-servicio aparte de AWS, así que no tienen costo extra: ocupan unos 66 KB cada uno
-dentro de los 60 GB del plan.
+Cada respaldo son dos archivos en el **disco del propio servidor** (`~/respaldos`): la base
+(`pg_dump`) y los comprobantes (`.comprobantes.tar`), cada uno con su `.sha256`. No es un
+servicio aparte de AWS, así que no tiene costo extra.
 
 - Diario a las 03:15 (hora de México) y antes de cada actualización; se conservan 14 días.
 - **Si el servidor se pierde, se pierden con él.** Descárgalos a otra computadora con
@@ -49,39 +49,53 @@ dentro de los 60 GB del plan.
 
 ```bash
 mkdir -p ~/respaldos-enlace-rural-hub/servidor
-scp 'enlace-rural-hub:respaldos/*.dump*' ~/respaldos-enlace-rural-hub/servidor/
+scp 'enlace-rural-hub:respaldos/*.dump*' ~/respaldos-enlace-rural-hub/servidor/   # base y comprobantes
 ```
 
 Para restaurar, ver [respaldos.md](respaldos.md).
 
-## Llevar Presupuesto al servidor (pendiente)
+## Presupuesto en el servidor (16/12/2026)
 
-Todavía no se hace: primero se revisan el frontend y la demo en local. Cuando se decida:
+Aplicado con la versión `cb9b7f5`. El procedimiento, que sirve para cambios parecidos:
 
-1. **Privacidad.** `scripts/verificar_privacidad.sh` sin hallazgos. Revisa `git status`:
-   no debe haber `.env*`, `*.xlsx`, `*.csv`, `*.dump` ni archivos de `data/`, `backups/` o
-   `uploads/` rastreados.
-2. **Pruebas.** Todas en verde:
-   - la suite del backend con `alembic check`;
-   - `scripts/test_persistencia.sh`;
-   - `npm test`;
-   - Playwright con el entorno sintético.
-3. **Repositorio.** Integrar `modulo-presupuesto` en `main` y hacer push (solo después del
-   paso 1).
-4. **Ensayo.** Descargar un respaldo del servidor y ensayarlo en local. Restaurarlo en una
-   base nueva, aplicar 0006–0008 y repetir las cargas de configuración, cuota y cuotas. Ver
-   [la transición](presupuesto/plan.md#transición-al-entorno-real).
-5. **Servidor.** Ejecutar `scripts/servidor/actualizar.sh`. `aplicar.sh` crea el volumen de
-   comprobantes si falta, respalda, migra y reinicia.
-6. **Cargas.** En el servidor, repetir las cargas del paso 4 con `--aplicar`, con respaldo
-   previo. Comparar los totales de control con los del ensayo.
-7. **Lo que no se lleva.** Las cuentas de prueba, la reapertura de O26 y el supuesto
-   simulado de $150,000 existen solo en la demo; `app.preparar_demo` se niega fuera de ella.
-   La primera cuenta de Mesa se crea con `python -m app.admin crear-mesa`; las demás, desde
-   la administración de personas del frontend.
-8. **Respaldos.** Desde ese momento, el respaldo diario también guarda los comprobantes
-   (`*.dump.comprobantes.tar`). Descárgalos con el resto:
-   `scp 'enlace-rural-hub:respaldos/*.dump*' …`.
+1. **Privacidad y pruebas.** `scripts/verificar_privacidad.sh` sin hallazgos; suite del
+   backend con `alembic check`, `scripts/test_persistencia.sh`, `npm test` y Playwright en
+   verde.
+2. **Repositorio.** Rama integrada en `main` con un Pull Request.
+3. **Respaldo.** `scripts/backup.sh` en el servidor y copia descargada a la computadora.
+4. **Ensayo.** El respaldo del servidor restaurado en un proyecto de Compose temporal, con
+   volúmenes propios. Ahí: comparar el padrón con la base local verificada, migrar, cargar y
+   comparar cada tabla. Comprobar permisos con cuentas temporales **solo en la copia**.
+5. **Servidor.** `scripts/servidor/actualizar.sh` desde un clon limpio de `main`.
+   `aplicar.sh` crea el volumen de comprobantes si falta, respalda, migra y reinicia.
+6. **Cargas**, con respaldo previo y en este orden, cada una primero sin `--aplicar`. El
+   archivo privado viaja por la entrada estándar de SSH y no se guarda en el servidor:
+
+   ```bash
+   ssh enlace-rural-hub 'cd ~/enlace-rural-hub && docker compose --profile herramientas \
+     run --rm -T herramientas python -m app.etl_presupuesto --archivo - --aplicar' \
+     < presupuesto.xlsx
+   # configurar-cuota con los montos y fechas vigentes (app.admin configurar-cuota … --aplicar)
+   ssh enlace-rural-hub 'cd ~/enlace-rural-hub && docker compose --profile herramientas \
+     run --rm -T herramientas python -m app.etl_cuotas --archivo - --rifas-cumplidas --aplicar' \
+     < pagos.xlsx
+   ```
+
+7. **Verificación.** Totales de control, tablas iguales a las de la base local, HTTPS, 401 sin
+   sesión en todas las operaciones, y ninguna cuenta de prueba, supuesto ni registro simulado.
+
+Las cuentas de prueba, la reapertura de O26 y el supuesto de recursos complementarios
+existen solo en la demo; `app.preparar_demo` se niega fuera de ella. La primera cuenta de
+Mesa se crea con `python -m app.admin crear-mesa`; las demás, desde la administración de
+personas del frontend.
+
+**Volver atrás.** Restaurar el respaldo previo en una base nueva (`scripts/restore.sh`),
+cambiar `POSTGRES_DB` en el `.env` del servidor y publicar el commit anterior con
+`actualizar.sh`.
+
+**Pendiente en el servidor:** decidir el cierre de O26 en Voluntariado
+(`python -m app.admin cerrar-periodo --periodo O26`; no tiene un comando para reabrir) y
+crear las cuentas de coordinación y voluntariado.
 
 ## Pendientes
 
