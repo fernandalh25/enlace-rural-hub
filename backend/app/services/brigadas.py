@@ -83,7 +83,9 @@ def _pagadas(salida_ids: list[int] | None = None) -> Any:
     return consulta
 
 
-def personas_con_puntos(session: Session, actividad_id: int) -> dict[int, int]:
+def personas_con_puntos(
+    session: Session, actividad_id: int, tipos: tuple[str, ...] = TIPOS_PARTICIPACION
+) -> dict[int, int]:
     """Personas con asistencia vigente (no revertida) registrada en los lotes ligados a la
     actividad, por comunidad."""
     reverso = aliased(MovimientoPuntos)
@@ -97,7 +99,7 @@ def personas_con_puntos(session: Session, actividad_id: int) -> dict[int, int]:
         .where(
             LoteMovimientos.actividad_id == actividad_id,
             MovimientoPuntos.clase == "REGISTRO",
-            TipoMovimiento.codigo.in_(TIPOS_PARTICIPACION),
+            TipoMovimiento.codigo.in_(tipos),
             ~exists().where(reverso.revierte_id == MovimientoPuntos.id),
         )
         .group_by(Integrante.comunidad_id)

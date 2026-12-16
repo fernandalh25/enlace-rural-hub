@@ -33,7 +33,7 @@ class Modulo:
 MODULOS = (
     Modulo("VOLUNTARIADO", "Voluntariado", "Voluntarios y puntos", disponible=True),
     Modulo("BRIGADAS", "Brigadas", "Minutas y reportes", disponible=False),
-    Modulo("PRESUPUESTOS", "Presupuestos", "Control financiero", disponible=False),
+    Modulo("PRESUPUESTOS", "Presupuesto", "Cuotas, fondos y control financiero", disponible=True),
     Modulo("FAP", "FAP", "Ventas y bordados", disponible=False),
 )
 
@@ -41,13 +41,24 @@ MODULOS = (
 # todavía no están definidos por completo; se ajustarán al construirlos.
 ACCESOS: dict[CodigoRol, dict[str, Acceso]] = {
     CodigoRol.MESA: {m.codigo: Acceso.EDICION for m in MODULOS},
-    CodigoRol.COORDINADOR: {"VOLUNTARIADO": Acceso.LECTURA, "BRIGADAS": Acceso.EDICION},
-    CodigoRol.COORDINADOR_FAP: {"VOLUNTARIADO": Acceso.LECTURA, "FAP": Acceso.EDICION},
+    # En Presupuesto, LECTURA es «lo propio»: su estado de cuenta, sus comprobantes y
+    # reembolsos y, si es responsable, sus fondos (lo decide fondo_responsables, no el rol).
+    CodigoRol.COORDINADOR: {
+        "VOLUNTARIADO": Acceso.LECTURA,
+        "BRIGADAS": Acceso.EDICION,
+        "PRESUPUESTOS": Acceso.LECTURA,
+    },
+    CodigoRol.COORDINADOR_FAP: {
+        "VOLUNTARIADO": Acceso.LECTURA,
+        "FAP": Acceso.EDICION,
+        "PRESUPUESTOS": Acceso.LECTURA,
+    },
     CodigoRol.COORDINADOR_COMUNIDAD: {
         "VOLUNTARIADO": Acceso.LECTURA,
         "BRIGADAS": Acceso.LECTURA,
+        "PRESUPUESTOS": Acceso.LECTURA,
     },
-    CodigoRol.VOLUNTARIADO: {"VOLUNTARIADO": Acceso.LECTURA},
+    CodigoRol.VOLUNTARIADO: {"VOLUNTARIADO": Acceso.LECTURA, "PRESUPUESTOS": Acceso.LECTURA},
 }
 
 ALCANCE_PUNTOS: dict[CodigoRol, AlcancePuntos] = {

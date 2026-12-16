@@ -68,8 +68,8 @@ def solo_administracion(sesion: Sesion = Depends(sesion_activa)) -> Sesion:
 
 
 def finanzas(sesion: Sesion = Depends(sesion_activa)) -> Sesion:
-    """Presupuesto, etapa 7: solo Mesa. Los permisos de coordinación y voluntariado
-    (sus fondos y su propio estado de cuenta) llegan en las etapas siguientes."""
+    """Administración del presupuesto: solo Mesa. Coordinación y voluntariado usan las
+    rutas de /api/finanzas, que solo muestran lo propio y los fondos a su cargo."""
     if not puede_administrar_finanzas(sesion.rol):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo Mesa administra las finanzas")
     return sesion

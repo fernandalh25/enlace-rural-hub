@@ -12,7 +12,7 @@ Mantiene separados:
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -59,14 +59,14 @@ def dinero(valor: Any) -> Decimal:
 
 
 def a_json(valor: Any) -> Any:
-    """Convierte Decimal a texto para guardar una línea base en JSONB."""
+    """Convierte Decimal a texto y las fechas a ISO (línea base en JSONB y respuestas)."""
     if isinstance(valor, Decimal):
         return str(valor.quantize(CENTAVO))
     if isinstance(valor, dict):
         return {k: a_json(v) for k, v in valor.items()}
     if isinstance(valor, list | tuple):
         return [a_json(v) for v in valor]
-    if isinstance(valor, datetime):
+    if isinstance(valor, datetime | date):
         return valor.isoformat()
     return valor
 

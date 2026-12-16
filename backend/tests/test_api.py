@@ -144,21 +144,16 @@ def test_login_y_me(client, mundo, como):
     assert "password_hash" not in str(yo)
 
 
-@pytest.mark.parametrize(
-    ("alias", "inicial"),
-    [
-        ("vol_pf", "VOLUNTARIADO"),
-        ("mesa", None),
-        ("coord", None),
-        ("coord_fap", None),
-        ("coord_com", None),
-    ],
-)
-def test_voluntariado_entra_directo_y_los_demas_ven_el_menu(client, como, alias, inicial):
+@pytest.mark.parametrize("alias", ["vol_pf", "mesa", "coord", "coord_fap", "coord_com"])
+def test_todos_ven_el_menu_con_voluntariado_y_presupuesto(client, como, alias):
+    """Con Presupuesto disponible, todos los roles tienen al menos dos módulos: nadie entra
+    directo a uno. En Presupuesto, cada quien ve solo lo suyo (lo decide el backend)."""
     yo = client.get("/api/auth/me", headers=como(alias)).json()
-    assert yo["modulo_inicial"] == inicial
+    assert yo["modulo_inicial"] is None
     assert [m["codigo"] for m in yo["modulos"]] == ["VOLUNTARIADO", "BRIGADAS", "PRESUPUESTOS", "FAP"]
-    assert [m["disponible"] for m in yo["modulos"]] == [True, False, False, False]
+    assert [m["disponible"] for m in yo["modulos"]] == [True, False, True, False]
+    presupuesto = next(m for m in yo["modulos"] if m["codigo"] == "PRESUPUESTOS")
+    assert presupuesto["acceso"] == ("EDICION" if alias == "mesa" else "LECTURA")
 
 
 def test_login_incorrecto_no_revela_si_el_correo_existe(client, mundo):
