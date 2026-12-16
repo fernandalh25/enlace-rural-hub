@@ -23,6 +23,9 @@ La definición completa está en
 | 0003 | Lotes de movimientos y `usuarios.debe_cambiar_password` |
 | 0004 | Cuentas de administración y `periodos.fecha_corte` |
 | 0005 | `periodos.meta_semestre` y `reglas_puntuacion.cuenta_para_meta` |
+| 0006 | Presupuesto: combinaciones comunidad–MP, fondos, responsables, configuración del semestre e `importaciones.tipo` ([detalle](presupuesto/esquema.md)) |
+| 0007 | Presupuesto: cuotas, obligaciones, pagos, ajustes, rifas por integrante, comprobantes, ingresos, gastos, reembolsos, actividades y libro de caja ([detalle](presupuesto/esquema.md)) |
+| 0008 | Presupuesto: parcialidades versionadas, revisiones con línea base, precio confirmado y excepción de cupo en las salidas, un pago de transporte por salida y supuestos de la demo ([detalle](presupuesto/esquema.md)) |
 
 Una migración cambia la estructura sin perder datos. Se aplican con
 `docker compose run --build --rm herramientas alembic upgrade head`, después de un

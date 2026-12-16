@@ -7,13 +7,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.rutas import auth, catalogos, integrantes, movimientos
+from app.api.rutas import auth, catalogos, integrantes, movimientos, presupuesto
 from app.auth.dependencias import get_settings
 from app.services.errores import (
     ConflictoError,
     LoteInvalidoError,
     NoEncontradoError,
     ReglaDeNegocioError,
+    ValidacionError,
 )
 
 LONGITUD_MINIMA_SECRETO = 32
@@ -32,14 +33,14 @@ async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Enlace Rural Hub API",
     version="0.1.0",
-    description="Gestión de voluntariado y puntos de Enlace Rural.",
+    description="Gestión de voluntariado, puntos y presupuesto de Enlace Rural.",
     lifespan=ciclo_de_vida,
 )
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
     allow_methods=["GET", "POST", "PUT", "PATCH"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
 )
 
 
@@ -56,6 +57,11 @@ async def _http(_: Request, error: HTTPException) -> JSONResponse:
 
 @app.exception_handler(LoteInvalidoError)
 async def _lote(_: Request, error: LoteInvalidoError) -> JSONResponse:
+    return _error(422, str(error), errores=error.errores)
+
+
+@app.exception_handler(ValidacionError)
+async def _validacion(_: Request, error: ValidacionError) -> JSONResponse:
     return _error(422, str(error), errores=error.errores)
 
 
@@ -79,5 +85,5 @@ def salud() -> dict[str, str]:
     return {"estado": "ok"}
 
 
-for modulo in (auth, catalogos, integrantes, movimientos):
+for modulo in (auth, catalogos, integrantes, movimientos, presupuesto):
     app.include_router(modulo.router, prefix="/api")

@@ -73,6 +73,12 @@ def puede_administrar(rol: CodigoRol) -> bool:
     return rol == CodigoRol.MESA
 
 
+def puede_administrar_finanzas(rol: CodigoRol) -> bool:
+    """Presupuesto: registrar dinero, aprobar y pagar. Hoy es todo Mesa; si después
+    existe un permiso de tesorería, solo cambia esta función (docs/presupuesto/decisiones.md)."""
+    return rol == CodigoRol.MESA
+
+
 def modulo_inicial(rol: CodigoRol) -> str | None:
     """Si el rol accede a un solo módulo, entra directo a él; si no, ve el menú."""
     accesibles = [m.codigo for m in MODULOS if acceso(rol, m.codigo)]

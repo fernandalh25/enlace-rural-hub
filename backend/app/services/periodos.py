@@ -174,3 +174,26 @@ def trasladar_saldos(
         select(Integrante.id).where(Integrante.activo).order_by(Integrante.id)
     ).all()
     return [inscribir(session, id_, destino_id, usuario_id=usuario_id) for id_ in activos]
+
+
+def cerrar_periodo(session: Session, codigo: str, *, usuario_id: int | None) -> Periodo:
+    """Cierra un semestre sin abrir otro. No borra ni recalcula nada: los saldos y
+    movimientos quedan como historial y ya no se pueden registrar actividades en él."""
+    periodo_id = session.scalar(select(Periodo.id).where(Periodo.codigo == codigo))
+    if periodo_id is None:
+        raise ReglaDeNegocioError("El periodo no existe")
+    periodo = bloquear_periodo(session, periodo_id, exclusivo=True)
+    if periodo.estado != EstadoPeriodo.ABIERTO:
+        raise ReglaDeNegocioError(f"{codigo} no está abierto")
+    periodo.estado = EstadoPeriodo.CERRADO
+    session.flush()
+    registrar_auditoria(
+        session,
+        usuario_id=usuario_id,
+        accion="CERRAR_PERIODO",
+        entidad="periodos",
+        entidad_id=periodo.id,
+        antes={"estado": EstadoPeriodo.ABIERTO.value},
+        despues={"estado": EstadoPeriodo.CERRADO.value},
+    )
+    return periodo

@@ -25,6 +25,10 @@ class NuevoLote(Entrada):
     fecha_actividad: date | None = None
     motivo: str | None = Field(default=None, max_length=500)
     elementos: list[ElementoLote] = Field(min_length=1, max_length=MAX_ELEMENTOS)
+    actividad_id: int | None = Field(
+        default=None,
+        description="Brigada o evento de Presupuesto al que corresponde el lote (opcional)",
+    )
 
 
 class Reverso(Entrada):

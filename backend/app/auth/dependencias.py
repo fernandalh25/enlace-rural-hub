@@ -6,7 +6,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.auth.permisos import Acceso, puede, puede_administrar
+from app.auth.permisos import Acceso, puede, puede_administrar, puede_administrar_finanzas
 from app.auth.seguridad import Sesion, leer_token
 from app.core.config import Settings
 from app.db.session import nueva_sesion
@@ -64,6 +64,14 @@ def requiere(modulo: str, nivel: Acceso) -> Callable[[Sesion], Sesion]:
 def solo_administracion(sesion: Sesion = Depends(sesion_activa)) -> Sesion:
     if not puede_administrar(sesion.rol):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo Mesa puede hacer esto")
+    return sesion
+
+
+def finanzas(sesion: Sesion = Depends(sesion_activa)) -> Sesion:
+    """Presupuesto, etapa 7: solo Mesa. Los permisos de coordinación y voluntariado
+    (sus fondos y su propio estado de cuenta) llegan en las etapas siguientes."""
+    if not puede_administrar_finanzas(sesion.rol):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo Mesa administra las finanzas")
     return sesion
 
 

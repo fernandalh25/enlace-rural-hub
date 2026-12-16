@@ -3,7 +3,7 @@
 En el mundo de prueba hay personas en dos comunidades, con distintos roles:
 
     Plomosas: mesa (DIA), coord (FAP), coord_com (TFE), vol_pf y vol_pf2 (FAP), vol_pd (DIA)
-    Saucillo: coord_fap (FAP), vol_sf (FAP)
+    Huehuetlilla: coord_fap (FAP), vol_sf (FAP)
 """
 
 import uuid
@@ -61,8 +61,8 @@ def mundo(session, o26) -> Mundo:
         ("vol_pf", "Plomosas", "FAP", CodigoRol.VOLUNTARIADO, True),
         ("vol_pf2", "Plomosas", "FAP", CodigoRol.VOLUNTARIADO, False),
         ("vol_pd", "Plomosas", "DIA", CodigoRol.VOLUNTARIADO, False),
-        ("coord_fap", "Saucillo", "FAP", CodigoRol.COORDINADOR_FAP, True),
-        ("vol_sf", "Saucillo", "FAP", CodigoRol.VOLUNTARIADO, False),
+        ("coord_fap", "Huehuetlilla", "FAP", CodigoRol.COORDINADOR_FAP, True),
+        ("vol_sf", "Huehuetlilla", "FAP", CodigoRol.VOLUNTARIADO, False),
     ]
     mundo = Mundo()
     for alias, comunidad, mp, rol, con_cuenta in personas:
@@ -356,8 +356,8 @@ def test_filtros_y_resumen_del_listado(client, mundo, como):
         json=lote(mundo, ("vol_pf", "BRIGADA_DOBLE", 1)),
         headers=mesa,
     )
-    saucillo = client.get("/api/integrantes?comunidad_id=3", headers=mesa).json()
-    assert {e["comunidad"] for e in saucillo["elementos"]} == {"Saucillo"}
+    huehue = client.get("/api/integrantes?comunidad_id=1", headers=mesa).json()
+    assert {e["comunidad"] for e in huehue["elementos"]} == {"Huehuetlilla"}
     fap = client.get("/api/integrantes?microproyecto_id=2&rol=VOLUNTARIADO", headers=mesa).json()
     assert {e["id"] for e in fap["elementos"]} >= {mundo.ids["vol_pf"], mundo.ids["vol_sf"]}
     buscado = client.get("/api/integrantes?busqueda=VOL_PF2", headers=mesa).json()

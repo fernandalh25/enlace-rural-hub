@@ -52,10 +52,23 @@ def es_mesa(sesion: Sesion) -> bool:
 
 
 def resolver_periodo(session: Session, codigo: str | None) -> Periodo:
-    condicion = Periodo.codigo == codigo if codigo else Periodo.estado == EstadoPeriodo.ABIERTO
-    periodo = session.scalar(select(Periodo).where(condicion))
+    """Sin código: el periodo abierto o, si no hay, el último cerrado (solo consulta)."""
+    if codigo:
+        periodo = session.scalar(select(Periodo).where(Periodo.codigo == codigo))
+    else:
+        periodo = session.scalar(
+            select(Periodo)
+            .where(Periodo.estado != EstadoPeriodo.PLANEADO)
+            # El abierto primero; luego el más reciente (en un año, O va después de P).
+            .order_by(
+                (Periodo.estado == EstadoPeriodo.ABIERTO).desc(),
+                Periodo.anio.desc(),
+                Periodo.temporada.asc(),
+            )
+            .limit(1)
+        )
     if periodo is None:
-        raise NoEncontradoError("El periodo no existe" if codigo else "No hay un periodo abierto")
+        raise NoEncontradoError("El periodo no existe" if codigo else "No hay periodos")
     return periodo
 
 

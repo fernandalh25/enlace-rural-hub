@@ -6,8 +6,9 @@ sistema de puntos de voluntariado.
 **Estado:** están listos la base de datos, la API, el importador, los respaldos y
 el frontend del módulo Voluntariado (etapa 1).
 
-> Este repositorio es público. No subas datos personales, archivos de puntos,
-> respaldos ni contraseñas.
+> Este repositorio es público. No subas datos personales, información financiera real,
+> archivos Excel, comprobantes, respaldos ni contraseñas. Antes de cualquier push, corre
+> `scripts/verificar_privacidad.sh` (revisa el árbol y todo el historial).
 
 ## Requisitos
 
@@ -19,11 +20,12 @@ Docker con Docker Compose. Los scripts de respaldo requieren Bash y `shasum`.
 cp .env.example .env        # agrega una contraseña distinta en cada variable
 chmod 600 .env
 docker volume create enlace_rural_hub_pgdata
+docker volume create enlace_rural_hub_comprobantes
 docker compose up -d --wait postgres
 docker compose run --build --rm herramientas alembic upgrade head
 ```
 
-El volumen se crea **una sola vez**. Después basta con `docker compose up -d`, que
+Los volúmenes se crean **una sola vez**. Después basta con `docker compose up -d`, que
 levanta PostgreSQL y la API. Antes de aplicar nuevas migraciones, ejecuta
 `scripts/backup.sh`.
 
@@ -33,15 +35,34 @@ levanta PostgreSQL y la API. Antes de aplicar nuevas migraciones, ejecuta
 | API y documentación | <http://127.0.0.1:8000/docs> |
 | PostgreSQL | `127.0.0.1:5433`, base `enlace_rural` |
 
-## Demostración con datos ficticios
+## Demo con datos reales
 
-Levanta otra copia completa (base en memoria, puerto 5174) que nunca toca los datos
-reales. Las cuentas terminan en `@demo.invalid` y usan la contraseña `demo-enlace-2026`
-(por ejemplo, `mesa@demo.invalid` o `voluntario@demo.invalid`).
+Una copia de la base original, en otro proyecto de Docker Compose con volúmenes propios
+(puerto 5174). Se puede modificar durante la presentación y restablecer sin tocar la base
+original. Procedimiento completo: [docs/presupuesto/demo.md](docs/presupuesto/demo.md).
 
 ```bash
-docker compose -f docker-compose.demo.yml up -d --build --wait   # http://127.0.0.1:5174
-docker compose -f docker-compose.demo.yml down                    # borra la demo
+scripts/demo.sh preparar                # copia la base original y levanta http://127.0.0.1:5174
+scripts/demo.sh restablecer --confirmar # vuelve a la copia inicial
+scripts/demo.sh actualizar              # respalda la demo, aplica migraciones y la prepara
+scripts/demo.sh bajar                   # apaga la demo; sus volúmenes se conservan
+```
+
+En la copia, O26 se reabre para la presentación y la proyección incluye un supuesto
+simulado de recursos complementarios ($150,000). Nada de eso existe en la base original.
+
+```bash
+scripts/verificar_privacidad.sh         # antes de cualquier push: sin hallazgos
+```
+
+## Entorno sintético (pruebas de Playwright)
+
+Datos ficticios en memoria (puerto 5175); nunca toca los datos reales. Las cuentas terminan
+en `@demo.invalid` y usan la contraseña `demo-enlace-2026`.
+
+```bash
+docker compose -f docker-compose.e2e.yml up -d --build --wait   # http://127.0.0.1:5175
+docker compose -f docker-compose.e2e.yml down                    # lo borra
 ```
 
 > **macOS e iCloud:** si el Escritorio o Documentos se sincronizan con iCloud, macOS
@@ -60,7 +81,7 @@ docker compose -f docker-compose.test.yml down
 # Persistencia, respaldo, restauración y limpieza de datos de prueba
 scripts/test_persistencia.sh
 
-# Frontend: unitarias y de extremo a extremo (con la demo levantada)
+# Frontend: unitarias y de extremo a extremo (con el entorno sintético levantado)
 cd frontend && npm ci && npm test
 npx playwright install --only-shell chromium   # una vez
 npm run e2e
@@ -73,11 +94,14 @@ backend/app/api/         endpoints (FastAPI)
 backend/app/auth/        sesiones, contraseñas y permisos por rol
 backend/app/models/      tablas (SQLAlchemy)
 backend/app/schemas/     datos de entrada y salida de la API
-backend/app/services/    reglas de puntos, cuentas, lotes y consultas
+backend/app/services/    reglas de puntos, cuentas, lotes, presupuesto, brigadas y proyección
+backend/app/importer/    carga de puntos de un semestre
+backend/app/etl_presupuesto/  carga de la configuración del presupuesto
+backend/app/etl_cuotas/       carga histórica de cuotas y pagos
 backend/migrations/      esquema y datos iniciales (Alembic)
 backend/tests/           pruebas con datos ficticios
 frontend/                interfaz web (React + Vite, servida por Nginx)
-scripts/                 respaldo, restauración y limpieza de datos de prueba
+scripts/                 respaldo, restauración, demo, cargas y verificación de privacidad
 docs/                    documentación
 ```
 
@@ -91,6 +115,9 @@ docs/                    documentación
 - [Formato de carga de un semestre](docs/formato_carga.md)
 - [Especificaciones del frontend](docs/frontend_especificaciones.md)
 - [Despliegue en AWS Lightsail](docs/despliegue.md)
+- Presupuesto: [decisiones](docs/presupuesto/decisiones.md), [API](docs/presupuesto/api.md),
+  [esquema](docs/presupuesto/esquema.md), [carga (ETL)](docs/presupuesto/formato_carga.md),
+  [demo](docs/presupuesto/demo.md) y [plan](docs/presupuesto/plan.md)
 
 ## Licencia
 

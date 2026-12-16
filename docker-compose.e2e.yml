@@ -1,10 +1,11 @@
-# Demostración con datos ficticios (app.demo): otro proyecto, base en memoria y
-# puerto 5174. Nunca usa el volumen con los datos reales; al bajarlo, todo se borra.
+# Entorno SINTÉTICO para las pruebas de Playwright (app.demo, datos ficticios): otro
+# proyecto, base en memoria y puerto 5175. Nunca usa los volúmenes con datos reales; al
+# bajarlo, todo se borra. La demo con datos reales es otra cosa: scripts/demo.sh.
 #
-#   docker compose -f docker-compose.demo.yml up -d --build --wait
-#   → http://127.0.0.1:5174  (cuentas @demo.invalid, contraseña demo-enlace-2026)
-#   docker compose -f docker-compose.demo.yml down
-name: enlace-rural-hub-demo
+#   docker compose -f docker-compose.e2e.yml up -d --build --wait
+#   → http://127.0.0.1:5175  (cuentas @demo.invalid, contraseña demo-enlace-2026)
+#   docker compose -f docker-compose.e2e.yml down
+name: enlace-rural-hub-e2e
 
 x-base: &base
   DB_HOST: postgres
@@ -62,7 +63,7 @@ services:
       context: ./frontend
       target: runtime
     ports:
-      - "127.0.0.1:5174:8080"
+      - "127.0.0.1:5175:8080"
     depends_on:
       api:
         condition: service_healthy

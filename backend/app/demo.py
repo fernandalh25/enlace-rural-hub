@@ -38,11 +38,12 @@ CONTRASENA_DEMO = "demo-enlace-2026"
 COMMIT_DEMO = "DEMO"
 INGRESO = date(2026, 8, 10)
 
-# nombre, comunidad, microproyecto, rol, correo (o None)
+# nombre, comunidad, microproyecto, rol, correo (o None). Todas las combinaciones
+# comunidad-microproyecto existen en comunidad_microproyectos (migración 0006).
 PERSONAS = [
     ("Mesa Demo", "Plomosas", "DIA", CodigoRol.MESA, "mesa"),
     ("Coordinador Demo", "Plomosas", "FAP", CodigoRol.COORDINADOR, "coordinador"),
-    ("Coordinación FAP Demo", "Saucillo", "FAP", CodigoRol.COORDINADOR_FAP, "coordinador.fap"),
+    ("Coordinación FAP Demo", "Huehuetlilla", "FAP", CodigoRol.COORDINADOR_FAP, "coordinador.fap"),
     (
         "Coordinación Comunidad Demo",
         "Plomosas",
@@ -53,9 +54,9 @@ PERSONAS = [
     ("Voluntario Demo A", "Plomosas", "FAP", CodigoRol.VOLUNTARIADO, "voluntario"),
     ("Voluntario Demo B", "Plomosas", "FAP", CodigoRol.VOLUNTARIADO, None),
     ("Voluntario Demo C", "Plomosas", "DIA", CodigoRol.VOLUNTARIADO, None),
-    ("Voluntario Demo D", "Saucillo", "FAP", CodigoRol.VOLUNTARIADO, None),
+    ("Voluntario Demo D", "Saucillo", "DIA", CodigoRol.VOLUNTARIADO, None),
     ("Voluntario Demo E", "Saucillo", "PDC", CodigoRol.VOLUNTARIADO, None),
-    ("Voluntario Demo F", "Huehuetlilla", "TFE", CodigoRol.VOLUNTARIADO, None),
+    ("Voluntario Demo F", "Huehuetlilla", "FAP", CodigoRol.VOLUNTARIADO, None),
 ]
 
 # Personas con historial "importado": inicio, realizados, debes y conteos.

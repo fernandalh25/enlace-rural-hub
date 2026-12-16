@@ -240,7 +240,17 @@ backups/
 respaldos/
 *.dump
 *.dump.sha256
+*.sql
 *.sql.gz
+*.backup
+*.bak
+uploads/
+comprobantes/
+# Llaves y certificados
+*.pem
+*.key
+*.p12
+*.pfx
 .DS_Store
 # Única excepción: archivos de prueba con datos ficticios
 !backend/tests/fixtures/*_sintetico.xlsx

@@ -60,10 +60,14 @@ Los accesos se definen solo en `backend/app/auth/permisos.py`.
 Una persona fuera del alcance responde **404**, para no revelar que existe. Una acción
 no permitida responde **403**. Los errores tienen la forma `{"detalle": "..."}`.
 
+Los endpoints de Presupuesto (`/api/presupuesto/...`, hoy solo para Mesa) están en
+[presupuesto/api.md](presupuesto/api.md). Ninguna ruta es pública, salvo el inicio de sesión
+y `/api/salud`.
+
 ## Listado
 
 `GET /api/integrantes` acepta `busqueda`, `comunidad_id`, `microproyecto_id`, `rol`,
-`activo` (por defecto `true`), `periodo` (por ejemplo `O26`; por defecto, el abierto),
+`activo` (por defecto `true`), `periodo` (por ejemplo `O26`; por defecto, el abierto o, si no hay, el último cerrado),
 `pagina` y `por_pagina`. El `resumen` usa los mismos filtros:
 
 - `personas`
@@ -115,6 +119,12 @@ POST /api/movimientos
 - Las ausencias se registran con cantidad positiva; su peso negativo aumenta los
   pendientes.
 - Para registrar una sola persona, envía un lote con un elemento.
+- **Ligado a una brigada o evento** (opcional): `"actividad_id": 12` liga el lote a la
+  actividad de Presupuesto, sin duplicarla. Solo en registros (no en ajustes), con la fecha
+  dentro de las de la actividad, en el periodo abierto y con los tipos de esa actividad
+  (brigada: `BRIGADA_*` y `AUSENCIA_SIMPLE/DOBLE`; evento: `EVENTO_RECAUDACION` y
+  `AUSENCIA_EVENTO`). Cada persona se registra una sola vez por actividad. Marcar una
+  salida como realizada en Presupuesto no crea puntos: se registran solo aquí.
 
 ## Datos de prueba
 

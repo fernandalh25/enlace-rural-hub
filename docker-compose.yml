@@ -34,6 +34,9 @@ services:
       DB_NAME: ${POSTGRES_DB:-enlace_rural}
       DB_APP_PASSWORD: ${APP_DB_PASSWORD:?Define APP_DB_PASSWORD en .env}
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      COMPROBANTES_DIR: /var/lib/enlace/comprobantes
+    volumes:
+      - comprobantes:/var/lib/enlace/comprobantes
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/salud')"]
       interval: 5s
@@ -78,6 +81,11 @@ volumes:
   pgdata:
     external: true
     name: ${PGDATA_VOLUME:-enlace_rural_hub_pgdata}
+  # Comprobantes de pago y facturas (datos personales). Externo por la misma razón.
+  # Se crea una vez: docker volume create enlace_rural_hub_comprobantes
+  comprobantes:
+    external: true
+    name: ${COMPROBANTES_VOLUME:-enlace_rural_hub_comprobantes}
 
 # Crea el usuario limitado de la API la primera vez que se inicializa la base.
 # Va dentro del Compose y no como archivo montado: si macOS deja el archivo solo

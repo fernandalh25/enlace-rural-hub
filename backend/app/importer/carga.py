@@ -32,7 +32,7 @@ from app.models import (
     Rol,
     TipoMovimiento,
 )
-from app.models.enums import EstadoPeriodo, OrigenSaldo
+from app.models.enums import EstadoPeriodo, OrigenSaldo, TipoImportacion
 from app.services.auditoria import registrar_auditoria
 from app.services.integrantes import normalizar_nombre
 from app.services.periodos import bloquear_periodo
@@ -95,7 +95,9 @@ def _comparar_con_base(session: Session, revision: Revision) -> None:
 
     completada = session.scalar(
         select(Importacion.id).where(
-            Importacion.periodo_id == periodo.id, Importacion.estado == "COMPLETADA"
+            Importacion.periodo_id == periodo.id,
+            Importacion.estado == "COMPLETADA",
+            Importacion.tipo == TipoImportacion.PUNTOS,
         )
     )
     if completada is not None:

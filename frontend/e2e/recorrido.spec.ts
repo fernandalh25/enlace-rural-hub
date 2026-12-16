@@ -48,10 +48,10 @@ test("Mesa registra una actividad en lote, la revierte y hace un ajuste", async 
   await page.getByRole("radiogroup", { name: "Estado de Voluntario Demo E" }).getByRole("radio", { name: "Faltó" }).click();
   await page.getByLabel("Comunidad", { exact: true }).selectOption("");
   // La selección se conserva al quitar el filtro.
-  await expect(page.getByText(/personas seleccionadas/)).toContainText("4");
+  await expect(page.getByText(/personas seleccionadas/)).toContainText("3");
 
   await page.getByRole("button", { name: "Revisar registro" }).click();
-  await expect(page.getByText("4 (3 asistieron, 1 faltó)")).toBeVisible();
+  await expect(page.getByText("3 (2 asistieron, 1 faltó)")).toBeVisible();
   await page.getByRole("button", { name: "Guardar registro" }).click();
   await expect(page.getByRole("heading", { name: "Actividad registrada" })).toBeVisible();
 

@@ -118,6 +118,10 @@ class LoteMovimientos(Base):
     creado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # Brigada o evento compartido con Presupuesto (migración 0007). Opcional.
+    actividad_id: Mapped[int | None] = mapped_column(
+        ForeignKey("actividades.id", ondelete="RESTRICT"), index=True
+    )
 
 
 class MovimientoPuntos(Base):

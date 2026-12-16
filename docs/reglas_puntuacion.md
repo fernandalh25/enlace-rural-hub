@@ -79,3 +79,11 @@ el servicio y el trigger las rechazan. Los ajustes y reversos siguen permitidos.
 docker compose run --rm herramientas python -m app.admin fijar-corte \
   --periodo O26 --fecha AAAA-MM-DD
 ```
+
+Un semestre se **cierra sin abrir otro** con el comando siguiente. Los saldos y
+movimientos se conservan y ya no se registran actividades en él. Sin un periodo abierto,
+las consultas muestran el último cerrado.
+
+```bash
+docker compose run --rm herramientas python -m app.admin cerrar-periodo --periodo O26
+```

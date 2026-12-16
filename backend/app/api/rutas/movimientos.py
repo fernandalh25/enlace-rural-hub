@@ -40,6 +40,7 @@ def registrar(
         "motivo": datos.motivo,
         "elementos": [ElementoLote(e.integrante_id, e.tipo, e.cantidad) for e in datos.elementos],
         "usuario_id": sesion.usuario_id,
+        "actividad_id": datos.actividad_id,
     }
     try:
         lote, repetido = registrar_lote(session, **argumentos)

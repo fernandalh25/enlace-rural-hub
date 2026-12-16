@@ -29,7 +29,14 @@ class Importacion(Base):
             "uq_importaciones_completada",
             "periodo_id",
             unique=True,
-            postgresql_where=text("estado = 'COMPLETADA'"),
+            postgresql_where=text("estado = 'COMPLETADA' AND tipo = 'PUNTOS'"),
+        ),
+        # La carga histórica de cuotas se hace una sola vez por periodo.
+        Index(
+            "uq_importaciones_cuotas",
+            "periodo_id",
+            unique=True,
+            postgresql_where=text("estado = 'COMPLETADA' AND tipo = 'CUOTAS'"),
         ),
     )
 
@@ -38,6 +45,8 @@ class Importacion(Base):
     commit_sha: Mapped[str] = mapped_column(String(64))
     checksum_sha256: Mapped[str] = mapped_column(String(64))
     estado: Mapped[str] = mapped_column(String(10))
+    # PUNTOS y CUOTAS: una carga completada por periodo. PRESUPUESTO: se recarga en borrador.
+    tipo: Mapped[str] = mapped_column(String(11), server_default=text("'PUNTOS'"))
     filas_leidas: Mapped[int]
     reporte: Mapped[dict[str, Any]] = mapped_column(JSONB)
     ejecutada_en: Mapped[datetime] = mapped_column(
