@@ -11,6 +11,28 @@ Plataforma web modular para la gestión de Enlace Rural, con dos módulos:
 respaldos y el frontend. Presupuesto todavía no está en el servidor: ver
 [plan](docs/presupuesto/plan.md).
 
+## Probarlo en un minuto (datos ficticios)
+
+Solo requiere Docker con Docker Compose. No hace falta `.env`: la base vive en memoria y todo
+se borra al apagar.
+
+```bash
+git clone https://github.com/fernandalh25/enlace-rural-hub.git
+cd enlace-rural-hub
+docker compose -f docker-compose.e2e.yml up -d --build --wait   # http://127.0.0.1:5175
+docker compose -f docker-compose.e2e.yml down                    # apaga y borra
+```
+
+Contraseña de todas las cuentas ficticias: `demo-enlace-2026`.
+
+| Correo | Vista |
+|---|---|
+| `mesa@demo.invalid` | Mesa: administra todo |
+| `coordinador@demo.invalid` | Coordinación de microproyecto |
+| `coordinador.fap@demo.invalid` | Coordinación FAP |
+| `coordinador.comunidad@demo.invalid` | Coordinación de comunidad |
+| `voluntario@demo.invalid` | Voluntariado |
+
 > Este repositorio es público. No subas datos personales, información financiera real,
 > archivos Excel, comprobantes, respaldos ni contraseñas. Antes de cualquier push, corre
 > `scripts/verificar_privacidad.sh` (revisa el árbol y todo el historial).
@@ -19,7 +41,7 @@ respaldos y el frontend. Presupuesto todavía no está en el servidor: ver
 
 Docker con Docker Compose. Los scripts de respaldo requieren Bash y `shasum`.
 
-## Primer arranque
+## Instalación propia (datos persistentes)
 
 ```bash
 cp .env.example .env        # agrega una contraseña distinta en cada variable
@@ -28,11 +50,16 @@ docker volume create enlace_rural_hub_pgdata
 docker volume create enlace_rural_hub_comprobantes
 docker compose up -d --wait postgres
 docker compose run --build --rm herramientas alembic upgrade head
+docker compose up -d --build --wait      # PostgreSQL, API y frontend
+docker compose run --rm herramientas python -m app.admin crear-administracion \
+  --email tu-correo@example.com          # primera cuenta, con permisos de Mesa
 ```
 
-Los volúmenes se crean **una sola vez**. Después basta con `docker compose up -d`, que
-levanta PostgreSQL, la API y el frontend. Antes de aplicar nuevas migraciones, ejecuta
-`scripts/backup.sh` (respalda la base y los comprobantes).
+El último comando muestra una contraseña temporal **una sola vez**; se cambia al entrar en
+<http://127.0.0.1:5173>. Desde ahí se dan de alta las personas y sus cuentas.
+
+Los volúmenes se crean **una sola vez**; después basta con `docker compose up -d`. Antes de
+aplicar nuevas migraciones, ejecuta `scripts/backup.sh` (respalda la base y los comprobantes).
 
 | Servicio | Dirección (solo desde esta computadora) |
 |---|---|
@@ -62,16 +89,6 @@ Hay cinco cuentas de prueba, una por vista. Sus correos están en
 scripts/verificar_privacidad.sh         # antes de cualquier push: sin hallazgos
 ```
 
-## Entorno sintético (pruebas de Playwright)
-
-Datos ficticios en memoria (puerto 5175); nunca toca los datos reales. Las cuentas terminan
-en `@demo.invalid` y usan la contraseña `demo-enlace-2026`.
-
-```bash
-docker compose -f docker-compose.e2e.yml up -d --build --wait   # http://127.0.0.1:5175
-docker compose -f docker-compose.e2e.yml down                    # lo borra
-```
-
 > **macOS e iCloud:** si el Escritorio o Documentos se sincronizan con iCloud, macOS
 > puede dejar archivos del proyecto solo en la nube. Docker no puede leerlos. Conviene
 > guardar el proyecto en una carpeta que no se sincronice, por ejemplo `~/proyectos`.
@@ -88,7 +105,8 @@ docker compose -f docker-compose.test.yml down
 # Persistencia, respaldo (base y comprobantes), restauración y limpieza de datos de prueba
 scripts/test_persistencia.sh
 
-# Frontend: unitarias y de extremo a extremo (con el entorno sintético levantado)
+# Frontend: unitarias y de extremo a extremo
+# (las de extremo a extremo necesitan el entorno ficticio de «Probarlo en un minuto» recién levantado)
 cd frontend && npm ci && npm test
 npx playwright install --only-shell chromium   # una vez
 npm run e2e

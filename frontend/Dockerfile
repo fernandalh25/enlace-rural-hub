@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# Pruebas: docker compose -f docker-compose.test.yml run --build --rm frontend-tests
+# Pruebas unitarias: docker build --target test ./frontend  (o `npm test` en frontend/)
 FROM build AS test
 CMD ["npm", "test"]
 
