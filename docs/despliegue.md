@@ -54,6 +54,35 @@ scp 'enlace-rural-hub:respaldos/*.dump*' ~/respaldos-enlace-rural-hub/servidor/
 
 Para restaurar, ver [respaldos.md](respaldos.md).
 
+## Llevar Presupuesto al servidor (pendiente)
+
+Todavía no se hace: primero se revisan el frontend y la demo en local. Cuando se decida:
+
+1. **Privacidad.** `scripts/verificar_privacidad.sh` sin hallazgos. Revisa `git status`:
+   no debe haber `.env*`, `*.xlsx`, `*.csv`, `*.dump` ni archivos de `data/`, `backups/` o
+   `uploads/` rastreados.
+2. **Pruebas.** Todas en verde:
+   - la suite del backend con `alembic check`;
+   - `scripts/test_persistencia.sh`;
+   - `npm test`;
+   - Playwright con el entorno sintético.
+3. **Repositorio.** Integrar `modulo-presupuesto` en `main` y hacer push (solo después del
+   paso 1).
+4. **Ensayo.** Descargar un respaldo del servidor y ensayarlo en local. Restaurarlo en una
+   base nueva, aplicar 0006–0008 y repetir las cargas de configuración, cuota y cuotas. Ver
+   [la transición](presupuesto/plan.md#transición-al-entorno-real).
+5. **Servidor.** Ejecutar `scripts/servidor/actualizar.sh`. `aplicar.sh` crea el volumen de
+   comprobantes si falta, respalda, migra y reinicia.
+6. **Cargas.** En el servidor, repetir las cargas del paso 4 con `--aplicar`, con respaldo
+   previo. Comparar los totales de control con los del ensayo.
+7. **Lo que no se lleva.** Las cuentas de prueba, la reapertura de O26 y el supuesto
+   simulado de $150,000 existen solo en la demo; `app.preparar_demo` se niega fuera de ella.
+   La primera cuenta de Mesa se crea con `python -m app.admin crear-mesa`; las demás, desde
+   la administración de personas del frontend.
+8. **Respaldos.** Desde ese momento, el respaldo diario también guarda los comprobantes
+   (`*.dump.comprobantes.tar`). Descárgalos con el resto:
+   `scp 'enlace-rural-hub:respaldos/*.dump*' …`.
+
 ## Pendientes
 
 - [ ] Dominio propio (cambiar `DOMINIO` en el `.env` del servidor y reiniciar Caddy).

@@ -16,7 +16,11 @@ from app.auth.seguridad import hash_password
 from app.db.session import nueva_sesion
 from app.models import (
     Comunidad,
+    ComunidadMicroproyecto,
     CorteImportado,
+    Fondo,
+    FondoPeriodo,
+    GastoOperativoConfig,
     Importacion,
     Integrante,
     IntegranteMicroproyecto,
@@ -25,10 +29,15 @@ from app.models import (
     Microproyecto,
     MovimientoPuntos,
     Periodo,
+    PlanTransporte,
+    PresupuestoSemestral,
     Rol,
+    TarifaTransporte,
     Usuario,
+    VencimientoCuota,
 )
 from app.models.enums import ClaseMovimiento, CodigoRol, CodigoTipo, OrigenSaldo
+from app.services import cobranza, fondos, recaudacion
 from app.services.integrantes import cambiar_rol, crear_integrante, normalizar_nombre
 from app.services.lotes import ElementoLote, registrar_lote
 from app.services.puntuacion import revertir
@@ -235,7 +244,105 @@ def cargar(session: Session) -> list[tuple[str, str]]:
         )
     ).one()
     revertir(session, erroneo, motivo="Se registró por error (demo)", usuario_id=mesa_usuario)
+    _presupuesto(session, o26, ids, mesa_usuario)
     return cuentas
+
+
+# Presupuesto ficticio de O26: cifras redondas inventadas, sin relación con las reales.
+PARCIALIDADES = [(date(2026, 8, 31), "500"), (date(2026, 9, 21), "500"),
+                 (date(2026, 10, 12), "500"), (date(2026, 11, 2), "500")]  # fmt: skip
+TARIFAS = {"Huehuetlilla": ("6000", "9500"), "Plomosas": ("5000", "8000"),
+           "Saucillo": ("5000", "8000")}  # fmt: skip
+# Pagos de caja: (persona, monto, fecha). El primero deja saldo a favor.
+PAGOS = [
+    ("Voluntario Demo A", "2100", date(2026, 9, 1)),
+    ("Voluntario Demo B", "1000", date(2026, 9, 20)),
+    ("Voluntario Demo C", "500", date(2026, 9, 2)),
+    ("Coordinador Demo", "1500", date(2026, 10, 10)),
+    ("Voluntario Demo D", "500", date(2026, 8, 30)),
+]
+
+
+def _presupuesto(session: Session, o26: Periodo, ids: dict[str, int], usuario_id: int) -> None:
+    comunidades = dict(session.execute(select(Comunidad.nombre, Comunidad.id)).all())
+    session.add(PresupuestoSemestral(periodo_id=o26.id, cuota_total=D("2000"),
+                                     num_parcialidades=len(PARCIALIDADES), cupo_minimo=6,
+                                     capacidad_habitual=13))  # fmt: skip
+    session.flush()
+    for numero, (fecha, monto) in enumerate(PARCIALIDADES, 1):
+        session.add(VencimientoCuota(periodo_id=o26.id, numero=numero, fecha_limite=fecha,
+                                     monto=D(monto)))  # fmt: skip
+    for nombre, (simple, doble) in TARIFAS.items():
+        for tipo, monto, cantidad in (("SIMPLE", simple, 4), ("DOBLE", doble, 2)):
+            datos = {"periodo_id": o26.id, "comunidad_id": comunidades[nombre],
+                     "tipo_brigada": tipo, "plazas": 13}  # fmt: skip
+            session.add(TarifaTransporte(**datos, monto=D(monto), incluye_iva=True))
+            session.add(PlanTransporte(**datos, cantidad=cantidad))
+    session.add(GastoOperativoConfig(periodo_id=o26.id, codigo="SERVIDOR",
+                                     concepto="Servidor (demo)", periodicidad="MENSUAL",
+                                     costo_unitario=D("500"), cantidad_semestre=D("6")))  # fmt: skip
+
+    # Un fondo general por comunidad y uno por microproyecto activo en ella.
+    combinaciones = [(c, None) for c in comunidades.values()] + list(
+        session.execute(
+            select(ComunidadMicroproyecto.comunidad_id, ComunidadMicroproyecto.microproyecto_id)
+            .where(ComunidadMicroproyecto.activo)
+        )
+    )
+    fondo_de: dict[tuple[int, int | None], tuple[int, int]] = {}
+    for comunidad_id, mp_id in combinaciones:
+        fondo = Fondo(comunidad_id=comunidad_id, microproyecto_id=mp_id,
+                      tipo="GENERAL" if mp_id is None else "MICROPROYECTO")  # fmt: skip
+        session.add(fondo)
+        session.flush()
+        periodo = FondoPeriodo(fondo_id=fondo.id, periodo_id=o26.id,
+                               asignacion_nueva=D("3000" if mp_id is None else "1500"))
+        session.add(periodo)
+        session.flush()
+        fondo_de[(comunidad_id, mp_id)] = (fondo.id, periodo.id)
+    session.flush()
+
+    # Responsables como los propone la carga: coordinación de comunidad, el general;
+    # coordinación y coordinación FAP, el de su microproyecto.
+    mp = dict(session.execute(select(Microproyecto.codigo, Microproyecto.id)).all())
+    responsables = [("Coordinador Demo", "Plomosas", "FAP"),
+                    ("Coordinación FAP Demo", "Huehuetlilla", "FAP"),
+                    ("Coordinación Comunidad Demo", "Plomosas", None)]  # fmt: skip
+    for persona, comunidad, codigo in responsables:
+        clave = (comunidades[comunidad], mp[codigo] if codigo else None)
+        fondos.asignar_responsable(session, fondo_de[clave][0], ids[persona], usuario_id=usuario_id)
+
+    # Cuotas: ordinaria a todas las personas con cuenta y a A-F; Demo E, de $0 con motivo.
+    personas = [n for n, *_ in PERSONAS if n != "Voluntario Demo E"]
+    cuotas = [cobranza.CuotaNueva(ids[n], "ORDINARIA") for n in personas]
+    cuotas.append(cobranza.CuotaNueva(ids["Voluntario Demo E"], "CUOTA_CERO", None,
+                                      "Beca de la Mesa (demo)"))  # fmt: skip
+    cobranza.asignar_cuotas(session, "O26", cuotas, usuario_id=usuario_id)
+    for persona, monto, fecha in PAGOS:
+        cobranza.registrar_pago(session, integrante_id=ids[persona], monto=D(monto), fecha=fecha,
+                                referencia=None, nota="Pago ficticio", usuario_id=usuario_id)  # fmt: skip
+
+    # Efectivo para el fondo del coordinador, una rifa y un donativo.
+    fondo_fap = fondo_de[(comunidades["Plomosas"], mp["FAP"])][1]
+    fondos.mover_custodia(session, tipo="ENTREGA", fondo_periodo_id=fondo_fap,
+                          custodio_id=ids["Coordinador Demo"], monto=D("800"),
+                          fecha=date(2026, 10, 11), referencia=None, nota="Entrega ficticia",
+                          usuario_id=usuario_id)  # fmt: skip
+    rifa = recaudacion.crear_rifa(session, "O26", {
+        "codigo": "R1", "nombre": "Rifa de otoño (demo)", "boletos_por_integrante": 10,
+        "precio_boleto": D("50"), "fecha_limite": date(2026, 11, 30),
+        "meta_recaudacion": D("5000")}, usuario_id=usuario_id)  # fmt: skip
+    rifa.estado = "PUBLICADA"
+    participaciones = recaudacion.asignar_participaciones(
+        session, rifa.id, [ids[n] for n in personas], usuario_id=usuario_id
+    )
+    recaudacion.registrar_entrega_rifa(session, participaciones[0].id, boletos=10, monto=None,
+                                       fecha=date(2026, 10, 20), referencia=None,
+                                       usuario_id=usuario_id)  # fmt: skip
+    recaudacion.registrar_ingreso(session, "O26", tipo="DONATIVO", monto=D("1000"),
+                                  fecha=date(2026, 10, 5), descripcion="Donativo ficticio",
+                                  referencia=None, usuario_id=usuario_id)  # fmt: skip
+    cobranza.confirmar_reglas(session)
 
 
 def main() -> None:

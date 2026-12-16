@@ -1,20 +1,28 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { NOMBRE_ROL } from "@/api/tipos";
 import { useSesion, useYo } from "@/auth/sesion";
 import { Marca } from "@/components/marca";
+import { consultas } from "@/modules/presupuesto/api";
 import { catalogosQuery } from "@/modules/voluntariado/services/consultas";
 import { cn } from "@/utils/cn";
-import { navegacion } from "./navegacion";
+import { moduloDeRuta, navegacion } from "./navegacion";
 
 export function Encabezado() {
   const yo = useYo();
   const { cerrarSesion } = useSesion();
   const navegar = useNavigate();
   const { data: catalogos } = useQuery(catalogosQuery());
-  const enlaces = navegacion(yo);
+  const modulo = moduloDeRuta(useLocation().pathname);
+  const presupuesto = yo.modulos.find((m) => m.codigo === "PRESUPUESTOS");
+  // Solo quien no es Mesa necesita saber si tiene fondos a cargo (para la pestaña «Mis fondos»).
+  const { data: finanzas } = useQuery({
+    ...consultas.yo(),
+    enabled: modulo === "PRESUPUESTOS" && !!presupuesto?.acceso && presupuesto.acceso !== "EDICION",
+  });
+  const enlaces = navegacion(yo, modulo, { fondosACargo: finanzas?.fondos_a_cargo });
   const nombre = yo.es_administracion ? "Administración del sistema" : (yo.integrante?.nombre ?? yo.email);
   const detalle = [yo.es_administracion ? null : NOMBRE_ROL[yo.rol], yo.integrante?.comunidad]
     .filter(Boolean)
@@ -76,7 +84,7 @@ export function Encabezado() {
         </div>
       </div>
       {enlaces.length > 1 && (
-        <nav aria-label="Principal" className="bg-superficie">
+        <nav aria-label="Principal" className="border-b border-borde/60 bg-superficie">
           <ul className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-6">
             {enlaces.map((e) => (
               <li key={e.ruta}>

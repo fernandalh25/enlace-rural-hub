@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import { RequiereSesion } from "@/auth/guardas";
 import { Principal } from "@/layouts/Principal";
+import { rutasPresupuesto } from "@/modules/presupuesto/rutas";
 import { rutasVoluntariado } from "@/modules/voluntariado/rutas";
 import { CambiarContrasena } from "@/pages/CambiarContrasena";
 import { Entrar } from "@/pages/Entrar";
@@ -19,6 +20,7 @@ export const rutas = [
         children: [
           { index: true, element: <Portal /> },
           rutasVoluntariado,
+          rutasPresupuesto,
           // Módulos futuros: agregar aquí sus rutas (ver modules/registry.ts).
           { path: "*", element: <NoEncontrado /> },
         ],

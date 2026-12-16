@@ -268,7 +268,7 @@ def detalle_semestre(session: Session, codigo: str) -> dict[str, Any]:
             }
         ),
         "gastos_operativos": [
-            {"codigo": g.codigo, "concepto": g.concepto, "periodicidad": g.periodicidad,
+            {"id": g.id, "codigo": g.codigo, "concepto": g.concepto, "periodicidad": g.periodicidad,
              "costo_unitario": g.costo_unitario, "cantidad_semestre": g.cantidad_semestre,
              "activo": g.activo}
             for g in session.scalars(

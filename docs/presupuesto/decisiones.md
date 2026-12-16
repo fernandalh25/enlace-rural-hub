@@ -59,9 +59,12 @@ quedan las aclaraciones de Mesa y cómo se resolvió cada conflicto con el siste
   Cada integrante de Mesa usa su propia cuenta.
 - Para agregar tesorería después, los endpoints preguntarán a una sola función
   (`puede_administrar_finanzas`), que hoy equivale a «es Mesa».
-- **Etapa 7**: todos los endpoints de `/api/presupuesto` son solo de Mesa (dependencia
-  `finanzas`). Los permisos de coordinación (sus fondos) y de voluntariado (su propia
-  información) llegan con las etapas 8 y 9.
+- Todos los endpoints de `/api/presupuesto` son solo de Mesa (dependencia `finanzas`).
+  Coordinación y voluntariado usan `/api/finanzas` (etapas 8 y 9): lo propio sale siempre
+  de la sesión, nunca de un id en la ruta, y un fondo ajeno responde 404. Ser responsable
+  de un fondo (`fondo_responsables`) da acceso a ese fondo, cualquiera que sea el rol.
+- Los comprobantes y facturas se guardan fuera de la base, en un volumen privado; solo se
+  descargan por la API con sesión y permiso sobre el registro al que pertenecen.
 - Toda la información financiera y personal se protege en el backend con autenticación y
   autorización. **Ninguna ruta de la API es pública**, salvo el inicio de sesión y
   `/api/salud`; una prueba automática recorre todas las rutas y lo comprueba.

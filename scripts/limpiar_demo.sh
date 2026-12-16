@@ -34,8 +34,17 @@ BEGIN
 END $$;
 TRUNCATE auditoria, cortes_importados, importaciones, movimientos_puntos,
          lotes_movimientos, integrante_periodos, integrante_microproyectos,
-         integrante_roles, usuarios, integrantes
+         integrante_roles, usuarios, integrantes,
+         -- Presupuesto ficticio de app.demo: configuración, fondos y movimientos.
+         presupuestos_semestrales, vencimientos_cuota, tarifas_transporte, plan_transporte,
+         gastos_operativos_config, supuestos_proyeccion, revisiones_presupuesto,
+         aperturas_caja, fondos, fondos_periodo, fondo_responsables, actividades,
+         salidas_brigada, cuotas_asignadas, obligaciones, comprobantes, pagos,
+         aplicaciones_pago, ajustes_financieros, reportes_pago, saldos_historicos, rifas,
+         rifa_participaciones, ingresos, gastos, asignaciones_gasto, reembolsos,
+         asignaciones_fondo, movimientos_caja, claves_idempotencia
   RESTART IDENTITY;
 COMMIT;
 SQL
 echo "Datos de prueba borrados. Los catálogos, O26 y sus reglas se conservan."
+echo "Los archivos del volumen de comprobantes no se tocan; app.demo no crea ninguno."

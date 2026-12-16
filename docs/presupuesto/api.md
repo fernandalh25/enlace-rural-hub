@@ -1,9 +1,16 @@
 # Presupuesto: API
 
-**Etapa 7: planeación, brigadas, transporte y proyección.** Las etapas 8 (cuotas, estado de
-cuenta, ajustes, comprobantes, rifas, donativos y eventos) y 9 (fondos, caja, gastos y
-reembolsos) se agregarán aquí. Código: `backend/app/api/rutas/presupuesto.py` y los
-servicios `presupuesto`, `brigadas`, `proyeccion` e `idempotencia`.
+Tres partes:
+
+- **Etapa 7**: planeación, brigadas, transporte y proyección. Código en
+  `backend/app/api/rutas/presupuesto.py`, con los servicios `presupuesto`, `brigadas`,
+  `proyeccion` e `idempotencia`.
+- **Etapas 8 y 9 para Mesa** ([abajo](#etapas-8-y-9-cobranza-recaudación-fondos-y-caja)):
+  cobranza, recaudación, fondos, gastos, reembolsos y caja. Código en
+  `backend/app/api/rutas/finanzas_mesa.py`, con los servicios `cobranza`, `recaudacion`,
+  `fondos`, `tablero` y `archivos`.
+- **Para cada persona** ([abajo](#para-cada-persona-apifinanzas)): `/api/finanzas`, con el
+  código en `backend/app/api/rutas/finanzas.py`.
 
 ## Convenciones
 
@@ -13,10 +20,10 @@ Siguen las de la API de Voluntariado ([docs/api.md](../api.md)), con estas adici
 |---|---|
 | Prefijo | `/api/presupuesto`, etiqueta «Presupuesto» en `/docs` |
 | Periodo | En la ruta, por código: `/semestres/O26`. Patrón `^[OP]\d{2}$` |
-| Permisos | Todo el router usa la dependencia `finanzas` (`puede_administrar_finanzas`: hoy, solo Mesa). Sin sesión: 401. Con otro rol: 403. Coordinación y voluntariado tendrán acceso a sus fondos y a su propia información en las etapas 8 y 9 |
+| Permisos | Todo `/api/presupuesto` usa la dependencia `finanzas` (`puede_administrar_finanzas`: hoy, solo Mesa). Sin sesión: 401. Con otro rol: 403. Coordinación y voluntariado usan `/api/finanzas`, que solo devuelve lo propio y los fondos a su cargo (404 si el fondo no es suyo, para no revelar que existe) |
 | Dinero | En JSON va como **texto decimal** con dos decimales (`"1234.50"`), nunca como número de punto flotante. En la entrada se acepta texto o número, con centavos como máximo. Los puntos de Voluntariado siguen siendo números |
 | Ediciones simultáneas | Todo `PATCH`, `PUT` y transición lleva la `version` que se leyó. Si cambió: 409 «Alguien más lo cambió; vuelve a cargar» |
-| Sin duplicados | Los `POST` que crean brigadas, salidas o pagos exigen el encabezado `Idempotency-Key: <UUID>`. Con la misma clave y el mismo contenido devuelven la respuesta guardada; con otro contenido, 409 |
+| Sin duplicados | Los `POST` que crean brigadas, salidas o mueven dinero (pagos, entregas de rifa, ingresos, eventos, entregas de efectivo, gastos, reembolsos, comprobantes de pago) exigen el encabezado `Idempotency-Key: <UUID>`. Con la misma clave y el mismo contenido devuelven la respuesta guardada; con otro contenido, 409 |
 | Transiciones | Aprobar, revisar, cerrar, confirmar precio, cancelar y realizar son `POST` a un subrecurso. Repetir una transición ya hecha: 409 |
 | Revisiones | Con el presupuesto **aprobado**, cambiar la cuota, una tarifa o el plan es una revisión extraordinaria: exige `motivo` y guarda una línea base nueva |
 | Auditoría | Cada escritura deja un registro en `auditoria`, en la misma transacción |
@@ -331,3 +338,133 @@ datos ficticios:
   revisar la proyección y la caja;
 - cierre financiero con pendientes; lotes de puntos ligados a la actividad; supuestos solo
   en la demo y sin dinero.
+
+## Etapas 8 y 9: cobranza, recaudación, fondos y caja
+
+Mismo prefijo `/api/presupuesto`, solo para Mesa. «IK» marca los que exigen
+`Idempotency-Key`.
+
+### Tablero y simulación
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/semestres/{periodo}/tablero` | KPI, proyección, cobranza por vencimiento, fondos, recaudación y flujo semanal de caja |
+| GET | `/semestres/{periodo}/pendientes` | Comprobantes, reembolsos, gastos por comprobar, transporte por pagar y antecedentes sin ligar |
+| POST | `/semestres/{periodo}/simulacion` | Proyección con cambios hipotéticos (cuota, plan, tarifas, fondos y supuestos). No guarda nada |
+
+### Cuotas, pagos y ajustes
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/semestres/{periodo}/cuotas` | Cuota de cada persona: pagado, pendiente, vencido, adeudos anteriores, saldo a favor; y quién no tiene cuota |
+| POST | `/semestres/{periodo}/cuotas` | Asignar cuotas por persona: `ORDINARIA`, `ESPECIAL`, `ULTIMA_BRIGADA` o `CUOTA_CERO` (las tres últimas, con motivo). Nunca a todo el padrón por omisión |
+| GET | `/integrantes/{id}/estado-cuenta` | Estado de cuenta completo de una persona |
+| POST | `/pagos` (IK) | Pago de caja: se aplica a la parcialidad más antigua; lo que sobra queda como saldo a favor. Fecha obligatoria, no futura |
+| POST | `/pagos/{id}/anulacion` | Anula con motivo: revierte las aplicaciones y el movimiento de caja |
+| POST | `/integrantes/{id}/aplicacion-saldo` | Aplica el saldo a favor a lo pendiente |
+| POST | `/ajustes` | Cancelación, corrección o redondeo (hasta $1) de una obligación, o corrección del saldo a favor. No mueve la caja |
+| GET | `/comprobantes-pago` | Comprobantes que mandaron las personas (`?estado=`) |
+| POST | `/comprobantes-pago/{id}/validacion` | Confirma que el dinero llegó: crea **un solo** pago y lo aplica |
+| POST | `/comprobantes-pago/{id}/rechazo` | Rechazo con motivo; la persona lo ve |
+| GET | `/antecedentes` | Saldos de semestres anteriores fuera del padrón |
+| POST | `/antecedentes/{id}/liga` | Ligarlo a una persona (pasa a pago histórico o adeudo) |
+
+### Recaudación
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET, POST | `/semestres/{periodo}/rifas` | Rifas del semestre; crear una (código único en el semestre) |
+| GET, PATCH | `/rifas/{id}` | Detalle con participaciones; estado y fechas. El precio se bloquea en cuanto hay dinero |
+| POST | `/rifas/{id}/participaciones` | Asignar boletos a personas (sin lista: a todas las activas) |
+| PATCH | `/participaciones-rifa/{id}` | Boletos asignados o cumplimiento |
+| POST | `/participaciones-rifa/{id}/entregas` (IK) | Dinero de boletos vendidos: ingreso RIFA en la caja central |
+| GET | `/semestres/{periodo}/ingresos` | Ingresos con filtros |
+| POST | `/semestres/{periodo}/ingresos` (IK) | Donativo (opcionalmente asignado a un fondo), venta de evento u otro |
+| POST | `/ingresos/{id}/anulacion` | Anula con motivo y revierte su movimiento de caja |
+| GET, POST | `/semestres/{periodo}/eventos` | Eventos de recaudación (crear: IK) |
+| GET, PATCH | `/eventos/{id}` | Detalle con su resultado; realizar o cancelar (no se cancela si ya tiene dinero) |
+
+### Fondos, gastos y reembolsos
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/semestres/{periodo}/fondos` | Cada fondo: asignado, gastado, comprometido, disponible, efectivo en custodia y responsables |
+| PATCH | `/fondos-semestre/{id}` | Asignación planeada o sobrante confirmado (aprobado: con motivo) |
+| POST | `/fondos-semestre/{id}/asignaciones` | Asignación adicional: donativo (hasta lo recibido), reasignación o corrección, con motivo |
+| POST | `/fondos/{id}/responsables` | Asignar responsable (persona activa) |
+| POST | `/responsables/{id}/retiro` | Retirarlo; se niega mientras tenga efectivo en custodia |
+| POST | `/fondos-semestre/{id}/custodia` (IK) | `ENTREGA` de efectivo de la caja central a un responsable o su `DEVOLUCION`. No es gasto |
+| POST | `/movimientos-caja/{id}/reverso` | Revierte una entrega o devolución |
+| GET, POST | `/semestres/{periodo}/gastos` | Gastos con filtros; registrar uno de la caja central (IK) repartido en asignaciones a fondos, evento o gasto operativo |
+| POST | `/gastos/{id}/comprobacion` | Marcar como comprobado (con factura) |
+| POST | `/gastos/{id}/anulacion` | Anular con motivo; un gasto de reembolso no se anula |
+| GET | `/reembolsos` | Solicitudes (`?estado=`) |
+| POST | `/reembolsos/{id}/aprobacion`, `/rechazo` | Aprobar o rechazar con motivo |
+| POST | `/reembolsos/{id}/pago` (IK) | Pagar una sola vez: crea el gasto REEMBOLSO y su egreso |
+
+### Caja
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/semestres/{periodo}/caja` | Libro de caja con filtros (`desde`, `hasta`, `tipo`, `cuenta`) y saldos central y en custodia |
+| POST | `/semestres/{periodo}/apertura-caja` | Saldo inicial confirmado por Mesa, una sola vez por semestre. Sin él, la caja disponible aparece «por confirmar» |
+
+## Para cada persona: `/api/finanzas`
+
+Cualquier sesión activa. Nunca recibe un `integrante_id`: todo sale de la sesión.
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/yo` | Resumen: estado de cuenta del semestre y fondos a cargo |
+| GET | `/yo/estado-cuenta` | Cuota, parcialidades, pagos, adeudos, saldo a favor, comprobantes enviados, rifas y ajustes |
+| POST | `/yo/comprobantes-pago` (IK) | Enviar el comprobante de un pago. No paga nada: Mesa lo valida |
+| GET, POST | `/yo/reembolsos` | Mis solicitudes; pedir un reembolso con factura (IK) |
+| GET | `/yo/fondos-reembolso` | Fondos a los que puede pedir reembolso: los de su comunidad |
+| GET | `/fondos`, `/fondos/{id}` | Fondos a su cargo y su detalle (404 si no es responsable) |
+| POST | `/fondos/{id}/gastos` (IK) | El responsable registra un gasto con el efectivo que tiene en custodia |
+| PUT | `/gastos/{id}/comprobante` | Adjuntar la factura de un gasto del fondo (Mesa o un responsable) |
+| POST | `/archivos` | Subir un archivo (ver abajo) |
+| GET | `/archivos/{id}` | Descargarlo: solo Mesa, quien lo subió, la persona a la que pertenece o un responsable del fondo del gasto. Si no: 404 |
+
+### Archivos privados
+
+- **Subida.** `POST /api/finanzas/archivos` lleva el archivo como cuerpo binario, con
+  `Content-Type` y el encabezado `X-Nombre-Archivo` (codificado como URI).
+- **Validación.**
+  - Se aceptan PDF, JPEG, PNG y WebP. El tipo se comprueba por su firma; si no coincide con
+    el declarado, la respuesta es 422.
+  - Un archivo vacío también da 422. Más de 10 MB da 413; Nginx corta en 11 MB.
+  - El mismo archivo dos veces da 409 (se compara el SHA-256).
+- **Almacenamiento.**
+  - Se guarda en `COMPROBANTES_DIR`, el volumen `enlace_rural_hub_comprobantes`, con modo
+    0600 y un nombre aleatorio.
+  - La base guarda el nombre original, el tipo, el tamaño y el hash.
+  - Nunca se sirve como estático: solo por `GET /archivos/{id}` con sesión.
+  - `scripts/backup.sh` lo respalda junto con la base.
+
+## Pruebas de las etapas 8 y 9
+
+`backend/tests/test_api_finanzas.py`, con datos ficticios y un directorio temporal para los
+archivos:
+
+- **Cuotas:** asignación explícita, `CUOTA_CERO` con motivo.
+- **Pagos:**
+  - se aplican a la parcialidad más antigua, generan saldo a favor y son idempotentes;
+  - rechazan fechas futuras;
+  - se anulan con reverso (409 si se repite);
+  - aplicación de saldo a favor.
+- **Ajustes:** límite de redondeo; antecedentes ligados.
+- **Archivos:** tipo, tamaño, duplicados, permisos de lectura, modo 0600 y 401 sin sesión.
+- **Comprobantes de pago:** se validan una sola vez; el rechazo pide motivo.
+- **Alcance:**
+  - voluntariado y coordinación reciben 403 en las rutas de Mesa;
+  - solo ven sus fondos y 404 en los demás.
+- **Custodia:** entrega, gasto, comprobación, devolución y reverso; no se retira a un
+  responsable con efectivo.
+- **Gastos:** gasto central repartido y su anulación.
+- **Fondos:** límites de la asignación de donativos.
+- **Reembolsos:** se pagan una sola vez; rechazo.
+- **Recaudación:**
+  - rifas con código único y precio bloqueado;
+  - eventos que no se cancelan con dinero.
+- **Caja y tablero:** apertura única; tablero y pendientes; la simulación no guarda nada.

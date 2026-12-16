@@ -14,9 +14,9 @@ cambia en la etapa 11.
 | 5 | Cuota de O26 y sus parcialidades, por un comando auditado (no editando el Excel) | Hecha (15/12) |
 | 6 | **ETL de cuotas reales** (`pagos_otonio_2026_conciliados.xlsx`): revisión, `--aplicar`, idempotencia, respaldo, auditoría y totales de control. Primero en la copia de demo y después en la base original | Hecha (15/12) |
 | 7 | **API de planeación y transporte** ([api](api.md)): semestre, cuota versionada, aprobación con línea base, revisiones extraordinarias, cierre financiero, tarifas, plan, brigadas y salidas (precio confirmado, cancelación, excepción de cupo), pago semanal, proyección y supuestos de la demo. Migración 0008. Lotes de puntos ligados a la actividad. Demo con O26 abierto. Verificación de privacidad | Hecha (16/12) |
-| 8 | API de cuotas, estado de cuenta, ajustes, comprobantes de pago, rifas, donativos y eventos | Pendiente |
-| 9 | API de fondos, responsables, entregas, gastos, reembolsos y archivos privados (con respaldo de archivos) | Pendiente |
-| 10 | Frontend: Mesa, coordinación y voluntario | Pendiente |
+| 8 | API de cuotas, estado de cuenta, ajustes, comprobantes de pago, rifas, donativos y eventos ([api](api.md#etapas-8-y-9-cobranza-recaudación-fondos-y-caja)) | Hecha (16/12) |
+| 9 | API de fondos, responsables, entregas, gastos, reembolsos, libro de caja y archivos privados. Los respaldos incluyen el volumen de comprobantes | Hecha (16/12) |
+| 10 | Frontend: Mesa (tablero, planeación y simulación, cobranza, aprobaciones, brigadas, fondos, gastos, recaudación y caja), coordinación (sus fondos) y cada persona (su cuenta y sus reembolsos). Datos ficticios de presupuesto en `app.demo` y pruebas de Playwright | Hecha (16/12) |
 | 11 | Transición al servidor real (ver abajo) | Pendiente |
 
 ## Diseño técnico decidido
@@ -49,7 +49,8 @@ cambia en la etapa 11.
 - **Asignaciones a fondos**: `fondos_periodo.asignacion_nueva` es la base de la planeación.
   Los donativos que se asignan después van en `asignaciones_fondo`.
 - **Archivos**: un volumen privado para los comprobantes (`enlace_rural_hub_comprobantes`,
-  y uno propio en la demo). El respaldo de la etapa 9 incluirá los archivos.
+  y uno propio en la demo). `scripts/backup.sh` y `scripts/demo.sh respaldar` guardan el
+  volumen junto a cada respaldo de la base (`.comprobantes.tar` con su `.sha256`).
 - **Datos simulados**: la columna `simulado` solo acepta `true` en una base marcada como demo
   (`enlace.entorno = 'demo'`); lo impide un trigger.
 - **Sin datos inventados**: no se crean rifas, transportes, fechas, comprobantes ni
@@ -71,7 +72,9 @@ Ensayada en local el 15/12 (0007 y cargas) y el 16/12 (0008): primero en la demo
 después en la base original, con los mismos totales de control en las dos.
 
 1. Hacer un respaldo del servidor y restaurarlo en una base local nueva para ensayar.
-2. Crear el volumen de comprobantes (`docker volume create enlace_rural_hub_comprobantes`).
+2. Crear el volumen de comprobantes (`docker volume create enlace_rural_hub_comprobantes`)
+   y comprobar que `client_max_body_size` (11 MB) llegue a la API detrás del proxy del
+   servidor, si hay uno delante del Nginx del frontend.
 3. En el ensayo y después en el servidor, cada paso con respaldo previo:
    1. `alembic upgrade head` (0006, 0007 y 0008).
    2. ETL de configuración: `scripts/importar_presupuesto.sh … --aplicar`.

@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 prueba="erh-prueba-$$-$(date +%s)"
 export COMPOSE_PROJECT_NAME="$prueba" COMPOSE_FILE="docker-compose.yml"
-export PGDATA_VOLUME="${prueba}-pgdata"
+export PGDATA_VOLUME="${prueba}-pgdata" COMPROBANTES_VOLUME="${prueba}-comprobantes"
 export POSTGRES_DB="enlace_prueba" POSTGRES_USER="enlace_owner"
 export POSTGRES_PASSWORD="solo_pruebas" APP_DB_PASSWORD="solo_pruebas_app"
 export JWT_SECRET="solo-pruebas-no-usar-en-produccion-0123456789"
@@ -15,7 +15,7 @@ export BACKUP_DIR
 
 limpiar() {
   docker compose --profile herramientas down --remove-orphans > /dev/null 2>&1 || true
-  docker volume rm "$PGDATA_VOLUME" > /dev/null 2>&1 || true
+  docker volume rm "$PGDATA_VOLUME" "$COMPROBANTES_VOLUME" > /dev/null 2>&1 || true
   rm -rf "$BACKUP_DIR"
 }
 trap limpiar EXIT
@@ -33,6 +33,7 @@ comparar() { # descripción, valor esperado, valor obtenido
 }
 
 docker volume create "$PGDATA_VOLUME" > /dev/null
+docker volume create "$COMPROBANTES_VOLUME" > /dev/null
 docker compose up -d --wait postgres
 docker compose run --build --rm herramientas alembic upgrade head
 
@@ -51,9 +52,8 @@ if scripts/limpiar_demo.sh --confirmar > /dev/null 2>&1; then
   exit 1
 fi
 comparar "con una cuenta real no se borra nada" "13" "$(consulta "$POSTGRES_DB" "$personas")"
-consulta "$POSTGRES_DB" "TRUNCATE auditoria, cortes_importados, importaciones, movimientos_puntos,
-  lotes_movimientos, integrante_periodos, integrante_microproyectos, integrante_roles,
-  usuarios, integrantes RESTART IDENTITY" > /dev/null
+consulta "$POSTGRES_DB" "DELETE FROM usuarios WHERE email = 'real@example.com'" > /dev/null
+scripts/limpiar_demo.sh --confirmar > /dev/null
 
 consulta "$POSTGRES_DB" "
   INSERT INTO integrantes (nombre, nombre_normalizado, comunidad_id)
@@ -79,7 +79,13 @@ docker compose down -v
 docker compose up -d --wait postgres
 comparar "los datos siguen tras 'down -v'" "4.30" "$(consulta "$POSTGRES_DB" "$saldo")"
 
+# Un comprobante ficticio en el volumen temporal, para comprobar que entra al respaldo.
+docker run --rm -v "$COMPROBANTES_VOLUME":/datos postgres:17 sh -c 'echo ficticio > /datos/prueba.bin'
 respaldo="$(scripts/backup.sh)"
+comparar "el respaldo incluye los comprobantes" "./prueba.bin" \
+  "$(tar -tf "$respaldo.comprobantes.tar" | grep prueba.bin)"
+(cd "$(dirname "$respaldo")" && shasum -a 256 -c "$(basename "$respaldo").comprobantes.tar.sha256" > /dev/null)
+echo "OK: el sha256 de los comprobantes coincide"
 consulta "$POSTGRES_DB" "UPDATE integrante_periodos SET puntos_iniciales = 99"
 
 # Simula la pérdida total del volumen TEMPORAL y la recuperación en una instalación nueva.

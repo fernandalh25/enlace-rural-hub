@@ -1,7 +1,8 @@
 # Persistencia y respaldos
 
-Los datos se guardan en el volumen externo `enlace_rural_hub_pgdata`, que es
-independiente del contenedor.
+Los datos se guardan en dos volúmenes externos, independientes del contenedor:
+`enlace_rural_hub_pgdata` (la base) y `enlace_rural_hub_comprobantes` (comprobantes de
+pago, facturas y tickets de Presupuesto).
 
 | Situación | ¿Se conservan los datos? |
 |---|---|
@@ -13,7 +14,7 @@ independiente del contenedor.
 **El volumen no sustituye a los respaldos.** Un respaldo permite recuperar los datos
 hasta el momento en que se hizo.
 
-**No ejecutes** `docker volume rm enlace_rural_hub_pgdata`,
+**No ejecutes** `docker volume rm enlace_rural_hub_pgdata` (ni el de comprobantes),
 `docker volume prune --all` ni la opción de Docker Desktop para borrar todos los datos.
 
 ## Crear un respaldo
@@ -24,8 +25,19 @@ BACKUP_DIR=/otra/carpeta scripts/backup.sh   # opcional
 ```
 
 De forma predeterminada, se guarda en `~/respaldos-enlace-rural-hub`. El script no
-permite usar una carpeta dentro del repositorio. Crea un respaldo **antes de cada
-migración o importación**. El archivo contiene datos personales y **no está cifrado**.
+permite usar una carpeta dentro del repositorio. Cada respaldo son dos archivos, cada uno
+con su `.sha256`:
+
+| Archivo | Contenido |
+|---|---|
+| `enlace_rural_<fecha>.dump` | La base (`pg_dump`, formato personalizado) |
+| `enlace_rural_<fecha>.dump.comprobantes.tar` | El volumen de comprobantes completo, leído en modo de solo lectura (`COMPROBANTES_VOLUME`, por omisión `enlace_rural_hub_comprobantes`) |
+
+Si el volumen de comprobantes no existe, el respaldo de la base se hace igual y el script
+avisa.
+
+Crea un respaldo **antes de cada migración o importación**. Los dos archivos contienen
+datos personales y **no están cifrados**.
 
 ## Restaurar
 
@@ -34,7 +46,18 @@ scripts/restore.sh RUTA/RESPALDO.dump nombre_base_nueva
 ```
 
 El script siempre restaura en una base nueva. Si hay un archivo `.sha256`, primero
-comprueba la integridad del respaldo. Después de restaurar:
+comprueba la integridad del respaldo. Los comprobantes se restauran aparte, en un volumen
+**nuevo y vacío** (nunca sobre el que está en uso):
+
+```bash
+docker volume create enlace_rural_hub_comprobantes_restaurado
+docker run --rm -i -v enlace_rural_hub_comprobantes_restaurado:/datos postgres:17 \
+  sh -c 'tar -C /datos -xf - && chown -R 1000:1000 /datos' < RUTA/RESPALDO.dump.comprobantes.tar
+# Después: COMPROBANTES_VOLUME=enlace_rural_hub_comprobantes_restaurado en .env
+```
+
+`scripts/demo.sh preparar RUTA.dump` hace los dos pasos solo si encuentra el `.tar` junto
+al respaldo. Después de restaurar:
 
 1. Revisa los datos en la base nueva.
 2. Cambia `POSTGRES_DB` en `.env` por el nombre de esa base.
@@ -53,5 +76,5 @@ contraseñas por separado en un lugar seguro o define otras en la instalación n
 - [ ] Definir cuánto tiempo se conservarán.
 - [ ] Probar la restauración periódicamente.
 
-`scripts/test_persistencia.sh` prueba este proceso con datos ficticios y un volumen
-temporal.
+`scripts/test_persistencia.sh` prueba este proceso con datos ficticios y volúmenes
+temporales, incluido que el respaldo contenga los comprobantes y su `.sha256` coincida.

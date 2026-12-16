@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Yo } from "@/api/tipos";
-import { navegacion } from "@/layouts/navegacion";
+import { moduloDeRuta, navegacion } from "@/layouts/navegacion";
 
 const base = (cambios: Partial<Yo>): Yo => ({
   usuario_id: 1,
@@ -42,5 +42,25 @@ describe("navegación por rol (según /api/auth/me)", () => {
       modulos: [{ codigo: "VOLUNTARIADO", nombre: "", descripcion: "", disponible: true, acceso: "LECTURA" }],
     });
     expect(textos(yo)).toEqual(["Mi progreso"]);
+  });
+});
+
+describe("navegación de Presupuesto", () => {
+  const presupuesto = (acceso: "EDICION" | "LECTURA") => ({ codigo: "PRESUPUESTOS", nombre: "", descripcion: "", disponible: true, acceso });
+  const en = (yo: Yo, fondosACargo = 0) => navegacion(yo, "PRESUPUESTOS", { fondosACargo }).map((e) => e.texto);
+
+  it("el módulo sale de la ruta", () => {
+    expect(moduloDeRuta("/presupuesto/cobranza")).toBe("PRESUPUESTOS");
+    expect(moduloDeRuta("/voluntariado/integrantes")).toBe("VOLUNTARIADO");
+  });
+  it("Mesa administra todo el presupuesto", () => {
+    expect(en(base({ modulos: [presupuesto("EDICION")] }))).toEqual([
+      "Inicio", "Tablero", "Planeación", "Cobranza", "Aprobaciones", "Brigadas", "Fondos", "Gastos", "Recaudación", "Caja",
+    ]);
+  });
+  it("coordinación con fondos a su cargo ve Mis fondos; sin fondos, solo lo propio", () => {
+    const yo = base({ rol: "COORDINADOR", modulos: [presupuesto("LECTURA")] });
+    expect(en(yo, 1)).toEqual(["Inicio", "Mis fondos", "Mi cuenta", "Reembolsos"]);
+    expect(en(yo)).toEqual(["Inicio", "Mi cuenta", "Reembolsos"]);
   });
 });

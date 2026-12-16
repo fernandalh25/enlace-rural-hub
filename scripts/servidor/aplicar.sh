@@ -3,6 +3,10 @@
 # compila, respalda, migra, reinicia y comprueba.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+# El volumen de comprobantes es externo: se crea una sola vez y nunca se borra.
+volumen="$(sed -n 's/^COMPROBANTES_VOLUME=//p' .env | tail -n 1)"
+volumen="${volumen:-enlace_rural_hub_comprobantes}"
+docker volume inspect "$volumen" > /dev/null 2>&1 || docker volume create "$volumen" > /dev/null
 echo "→ Compilando…"
 docker compose build -q
 echo "→ Respaldando la base…"

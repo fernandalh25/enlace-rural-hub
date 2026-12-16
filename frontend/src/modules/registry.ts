@@ -16,6 +16,6 @@ export interface ModuloFrontend {
 export const MODULOS_FRONTEND: Record<string, ModuloFrontend> = {
   VOLUNTARIADO: { icono: Users, ruta: "/voluntariado" },
   BRIGADAS: { icono: MapPinned },
-  PRESUPUESTOS: { icono: Wallet },
+  PRESUPUESTOS: { icono: Wallet, ruta: "/presupuesto" },
   FAP: { icono: HandHeart },
 };

@@ -1,10 +1,15 @@
 # Enlace Rural Hub
 
-Plataforma web modular para la gestión de Enlace Rural. La primera etapa es el
-sistema de puntos de voluntariado.
+Plataforma web modular para la gestión de Enlace Rural, con dos módulos:
 
-**Estado:** están listos la base de datos, la API, el importador, los respaldos y
-el frontend del módulo Voluntariado (etapa 1).
+- **Voluntariado**: el sistema de puntos.
+- **Presupuesto**: planeación y simulación del semestre, cuotas y parcialidades, cobranza,
+  comprobantes, brigadas y transporte, fondos y responsables, gastos y reembolsos, rifas,
+  donativos y eventos, y libro de caja.
+
+**Estado:** los dos módulos tienen listos la base de datos, la API, las cargas, los
+respaldos y el frontend. Presupuesto todavía no está en el servidor: ver
+[plan](docs/presupuesto/plan.md).
 
 > Este repositorio es público. No subas datos personales, información financiera real,
 > archivos Excel, comprobantes, respaldos ni contraseñas. Antes de cualquier push, corre
@@ -26,8 +31,8 @@ docker compose run --build --rm herramientas alembic upgrade head
 ```
 
 Los volúmenes se crean **una sola vez**. Después basta con `docker compose up -d`, que
-levanta PostgreSQL y la API. Antes de aplicar nuevas migraciones, ejecuta
-`scripts/backup.sh`.
+levanta PostgreSQL, la API y el frontend. Antes de aplicar nuevas migraciones, ejecuta
+`scripts/backup.sh` (respalda la base y los comprobantes).
 
 | Servicio | Dirección (solo desde esta computadora) |
 |---|---|
@@ -50,6 +55,8 @@ scripts/demo.sh bajar                   # apaga la demo; sus volúmenes se conse
 
 En la copia, O26 se reabre para la presentación y la proyección incluye un supuesto
 simulado de recursos complementarios ($150,000). Nada de eso existe en la base original.
+Hay cinco cuentas de prueba, una por vista. Sus correos están en
+[demo.md](docs/presupuesto/demo.md#cuentas-de-prueba); solo funcionan en la copia local.
 
 ```bash
 scripts/verificar_privacidad.sh         # antes de cualquier push: sin hallazgos
@@ -78,7 +85,7 @@ Usan bases temporales y datos ficticios, separados de la base real.
 docker compose -f docker-compose.test.yml run --build --rm tests
 docker compose -f docker-compose.test.yml down
 
-# Persistencia, respaldo, restauración y limpieza de datos de prueba
+# Persistencia, respaldo (base y comprobantes), restauración y limpieza de datos de prueba
 scripts/test_persistencia.sh
 
 # Frontend: unitarias y de extremo a extremo (con el entorno sintético levantado)
@@ -94,13 +101,15 @@ backend/app/api/         endpoints (FastAPI)
 backend/app/auth/        sesiones, contraseñas y permisos por rol
 backend/app/models/      tablas (SQLAlchemy)
 backend/app/schemas/     datos de entrada y salida de la API
-backend/app/services/    reglas de puntos, cuentas, lotes, presupuesto, brigadas y proyección
+backend/app/services/    reglas de puntos, cuentas, lotes, presupuesto, brigadas, proyección,
+                         cobranza, recaudación, fondos, tablero y archivos privados
 backend/app/importer/    carga de puntos de un semestre
 backend/app/etl_presupuesto/  carga de la configuración del presupuesto
 backend/app/etl_cuotas/       carga histórica de cuotas y pagos
 backend/migrations/      esquema y datos iniciales (Alembic)
 backend/tests/           pruebas con datos ficticios
 frontend/                interfaz web (React + Vite, servida por Nginx)
+frontend/src/modules/    un módulo por carpeta: voluntariado y presupuesto
 scripts/                 respaldo, restauración, demo, cargas y verificación de privacidad
 docs/                    documentación
 ```

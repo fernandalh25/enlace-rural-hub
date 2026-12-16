@@ -61,7 +61,7 @@ Prioridad: **P1** es indispensable para la primera versión; **P2** puede espera
 ### 4.3 Menú de módulos (P1)
 
 - Sale de `GET /api/auth/me` → `modulos`.
-- Hay tres estados: disponible (Voluntariado), "Próximamente" (Brigadas, Presupuestos,
+- Hay tres estados: disponible (Voluntariado y Presupuestos), "Próximamente" (Brigadas y
   FAP) y sin acceso.
 - Si `modulo_inicial` tiene valor, se omite el menú.
 - Muestra el nombre, el rol y la comunidad de quien inició sesión. La cuenta de
@@ -259,7 +259,7 @@ Usar `modulo_inicial`, `modulos`, `puede_editar` y los demás permisos de la res
 - Cuadrícula de dos columnas:
   - Voluntariado: tarjeta verde oscuro, acceso activo, sistema de puntos e integrantes.
   - Brigadas: tarjeta clara, «Próximamente».
-  - Presupuestos: tarjeta clara, «Próximamente».
+  - Presupuestos: tarjeta verde oscuro, acceso activo (ver sección 17).
   - FAP: tarjeta clara, «Próximamente».
 - No mostrar enlaces operativos a módulos aún no implementados; respetar estados sin acceso devueltos por API.
 - Pie discreto: Enlace Rural Hub · Construyendo comunidad.
@@ -460,3 +460,47 @@ No sacrificar requisitos P1 para construir pantallas futuras, tarjetas comunitar
 ## 16. Fuentes de verdad y decisiones pendientes
 
 Consultar api.md, permisos.md y reglas_puntuacion.md antes de implementar cada integración. Verificar formas de respuesta, nombres de campos y rutas contra los contratos reales; no inventar endpoints. Confirmar comandos y configuración del Compose existente. La asignación pendiente de coordinadores de Huehuetlilla y Plomosas sigue siendo una tarea de datos/administración, no de diseño visual.
+
+## 17. Módulo Presupuesto (etapa 10)
+
+Código en `frontend/src/modules/presupuesto/`. Las páginas se cargan bajo demanda.
+
+### Diseño
+
+- Usa la misma identidad visual que Voluntariado.
+- El menú depende del módulo de la ruta (`moduloDeRuta`).
+- Las gráficas usan verde `#2e7d4f` (pagado, entradas) y azul `#4f6fb0` (salidas). La paleta
+  se validó para daltonismo.
+- Cada gráfica tiene tooltip y una vista de tabla.
+
+### Pantallas por rol
+
+| Rol | Pantallas |
+|---|---|
+| Mesa | Tablero, Planeación (resumen, simulación, cuota, tarifas y plan, aprobación y revisiones), Cobranza (pagos y adeudos, sin cuota, antecedentes), estado de cuenta por integrante, Aprobaciones, Brigadas (programación, pago de transporte, avance), Fondos y su detalle, Gastos, Recaudación (rifas, eventos, ingresos), Caja |
+| Responsable de un fondo | Mis fondos: asignado, usado y disponible, efectivo en custodia, gastos con factura e historial |
+| Cualquier persona | Mi cuenta (cuota, parcialidades, pagos, adeudos, saldo a favor, comprobantes y rifas; envío de comprobantes) y Reembolsos (solicitud con factura e historial) |
+
+### Comportamiento
+
+- **Inicio del módulo.** Mesa llega al tablero, un responsable de fondo a Mis fondos y
+  cualquier otra persona a Mi cuenta.
+- **Rutas restringidas.** Una ruta de Mesa abierta por otro rol regresa al portal. El
+  backend la niega de todos modos.
+- **Acciones sensibles.** Anular, pagar reembolsos, abrir la caja y asignar cuotas en bloque
+  piden una confirmación explícita.
+- **Escrituras.** Cada escritura que mueve dinero manda un `Idempotency-Key`, para no
+  duplicarse aunque se pulse dos veces.
+- **Pestañas.** La pestaña activa queda en el `#hash`, así que un enlace del tablero abre la
+  pestaña exacta.
+- **Simulación.** Recalcula 350 ms después del último cambio y no guarda nada.
+
+### Pruebas
+
+- **Playwright** (`frontend/e2e/presupuesto.spec.ts`):
+  - un comprobante enviado y validado;
+  - un pago de caja;
+  - un gasto de custodia comprobado;
+  - la simulación;
+  - el alcance por rol.
+- **Unitarias** (`frontend/tests/navegacion.test.ts`): el menú de cada rol.

@@ -18,8 +18,11 @@ test("credenciales incorrectas no revelan si el correo existe", async ({ page })
   await expect(page.getByText("Correo o contraseña incorrectos")).toBeVisible();
 });
 
-test("voluntariado entra directo a Mi progreso, sin acceso a otras personas", async ({ page }) => {
+test("voluntariado entra al portal y de ahí a Mi progreso, sin acceso a otras personas", async ({ page }) => {
   await entrar(page, "voluntario@demo.invalid");
+  // Con dos módulos disponibles, todas las personas llegan primero al portal.
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("link", { name: /Voluntariado/ }).first().click();
   await expect(page).toHaveURL(/\/voluntariado\/mi-progreso$/);
   await expect(page.getByText("Meta del semestre")).toBeVisible();
   await page.goto("/voluntariado/integrantes/2");

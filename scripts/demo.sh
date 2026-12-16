@@ -102,6 +102,14 @@ restaurar() {
   # La marca que permite registros simulados y cuentas de prueba. La original no la tiene.
   dc exec -T postgres sh -c \
     'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -c "ALTER DATABASE \"$POSTGRES_DB\" SET enlace.entorno = '"'demo'"'"'
+  # Comprobantes del mismo respaldo, si los tiene.
+  if [ -f "$respaldo.comprobantes.tar" ]; then
+    if [ -f "$respaldo.comprobantes.tar.sha256" ]; then
+      (cd "$(dirname "$respaldo")" && shasum -a 256 -c "$(basename "$respaldo").comprobantes.tar.sha256" >&2)
+    fi
+    docker run --rm -i -v "$VOL_ARCHIVOS":/datos postgres:17 sh -c 'tar -C /datos -xf - && chown -R 1000:1000 /datos' \
+      < "$respaldo.comprobantes.tar"
+  fi
   dc --profile herramientas run --rm -T herramientas alembic upgrade head
   preparar_datos
   dc up -d --wait api frontend
@@ -132,6 +140,10 @@ respaldar_demo() {
     'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$nombre.parcial"
   mv "$nombre.parcial" "$nombre"
   (cd "$CARPETA" && shasum -a 256 "$(basename "$nombre")" > "$(basename "$nombre").sha256")
+  if existe_volumen "$VOL_ARCHIVOS"; then
+    docker run --rm -v "$VOL_ARCHIVOS":/datos:ro postgres:17 tar -C /datos -cf - . > "$nombre.comprobantes.tar"
+    (cd "$CARPETA" && shasum -a 256 "$(basename "$nombre").comprobantes.tar" > "$(basename "$nombre").comprobantes.tar.sha256")
+  fi
   echo "Estado de la demo guardado en $nombre"
 }
 

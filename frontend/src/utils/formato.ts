@@ -42,3 +42,18 @@ export function iniciales(nombre: string): string {
     .map((p) => p[0]!.toUpperCase())
     .join("");
 }
+
+const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2 });
+const pesosCorto = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", notation: "compact", maximumFractionDigits: 1 });
+
+/** Dinero de la API (texto decimal) → "$1,234.50". */
+export function dinero(valor: string | number | null | undefined): string {
+  if (valor == null || valor === "") return "—";
+  const n = Number(valor);
+  return Number.isFinite(n) ? pesos.format(n) : "—";
+}
+
+/** Para ejes y espacios cortos: "$12.5 k". */
+export function dineroCorto(valor: number): string {
+  return Math.abs(valor) < 10_000 ? pesos.format(valor).replace(/\.00$/, "") : pesosCorto.format(valor);
+}

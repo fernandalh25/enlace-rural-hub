@@ -40,6 +40,7 @@ class AperturaCaja(BaseModel):
 
 
 class GastoOperativo(BaseModel):
+    id: int
     codigo: str
     concepto: str
     periodicidad: str

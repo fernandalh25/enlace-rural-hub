@@ -429,6 +429,9 @@ def test_gasto_central_con_asignaciones(client, como, fondos, session, o26):  # 
     operativo = session.scalars(
         select(GastoOperativoConfig.id).where(GastoOperativoConfig.periodo_id == o26.id)
     ).one()
+    # El detalle del semestre da el id que el formulario de gastos necesita.
+    detalle = client.get(f"{API}/semestres/O26", headers=como("mesa")).json()
+    assert [g["id"] for g in detalle["gastos_operativos"]] == [operativo]
 
     def gasto(categoria, monto, *asignaciones):
         return client.post(

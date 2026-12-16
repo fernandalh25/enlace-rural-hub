@@ -8,7 +8,7 @@ respaldo suyo.
 |---|---|---|---|---|---|---|
 | Original (local) | Reales | `enlace-rural-hub` | `enlace_rural_hub_pgdata`, `enlace_rural_hub_comprobantes` | 5173 | 8000 | 5433 |
 | **Demo** | Copia de los reales | `enlace-rural-hub-demo` | `enlace_rural_hub_demo_pgdata`, `enlace_rural_hub_demo_comprobantes` | **5174** | 8001 | 5434 |
-| Sintético (Playwright) | Ficticios, en memoria | `enlace-rural-hub-e2e` | ninguno | 5175 | — | — |
+| Sintético (Playwright) | Ficticios (`app.demo`, con un presupuesto inventado) | `enlace-rural-hub-e2e` | ninguno | 5175 | — | — |
 | Pruebas (pytest) | Ficticios, en memoria | `enlace-rural-hub-test` | ninguno | — | — | — |
 
 La demo usa el mismo `docker-compose.yml` y las mismas imágenes que el entorno original;
@@ -33,6 +33,8 @@ scripts/demo.sh preparar     # → http://127.0.0.1:5174
 3. Restaura el respaldo en la base `enlace_rural_demo` y la marca con
    `enlace.entorno = 'demo'`. Solo una base con esa marca acepta registros simulados y
    cuentas de prueba.
+   Si junto al respaldo hay un `.comprobantes.tar`, lo copia al volumen de comprobantes de
+   la demo.
 4. Aplica las migraciones pendientes (`alembic upgrade head`) **solo en la copia**. Así se
    ensaya una migración antes de aplicarla a la original.
 5. Prepara la copia para la presentación (`python -m app.preparar_demo`, que se niega en
@@ -104,7 +106,8 @@ scripts/demo.sh compose --profile herramientas run --rm herramientas python -m a
 
 `restablecer` no pierde información:
 
-1. Guarda el estado actual de la demo en `~/respaldos-enlace-rural-hub/demo/`.
+1. Guarda el estado actual de la demo (base y comprobantes) en
+   `~/respaldos-enlace-rural-hub/demo/`.
 2. Solo borra volúmenes con la etiqueta `enlace.demo=true`. Si un volumen no la tiene, se
    detiene.
 3. Vuelve a ejecutar los pasos de `preparar`.
@@ -120,6 +123,16 @@ Los scripts de carga aceptan `--demo` para trabajar sobre la copia (ver
 scripts/importar_cuotas.sh RUTA/pagos_otonio_2026_conciliados.xlsx --demo            # revisión
 scripts/importar_cuotas.sh RUTA/pagos_otonio_2026_conciliados.xlsx --demo --aplicar  # carga
 ```
+
+## Qué revisar en la demo
+
+| Cuenta | Recorrido |
+|---|---|
+| Mesa | Presupuesto → Tablero (KPI, cobranza por vencimiento, flujo de caja, fondos). Planeación → Simulación: cambiar la cuota, el supuesto de recursos complementarios o las brigadas y ver la diferencia. Cobranza → registrar un pago. Aprobaciones, Fondos (asignar responsable, entregar efectivo), Gastos, Recaudación (crear una rifa) y Caja (apertura) |
+| Coordinación | Presupuesto → Mis fondos: asignado, usado y disponible; registrar un gasto con el efectivo entregado y subir la factura |
+| Voluntariado | Presupuesto → Mi cuenta: cuota, parcialidades y adeudos; enviar un comprobante. Reembolsos: pedir uno con factura |
+
+Todo lo que se registre queda solo en la copia; `restablecer --confirmar` lo borra.
 
 ## Entorno sintético
 
