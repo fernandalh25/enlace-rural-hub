@@ -18,6 +18,7 @@ quedan las aclaraciones de Mesa y cómo se resolvió cada conflicto con el siste
 | Repositorio | Es **público**: nunca contiene archivos reales, nombres, adeudos, comprobantes, credenciales ni respaldos (ver [Privacidad](#privacidad-del-repositorio)). |
 | Periodo O26 | Cerrado para Voluntariado en la base original. Los saldos y movimientos de puntos se conservan. La carga histórica de cuotas se hace con un procedimiento controlado (el ETL de cuotas), que no reabre el periodo. **Solo en la copia de demo** se reabre (`app.preparar_demo`, auditado) para registrar actividades, puntos, pagos y brigadas durante la presentación; nada de la demo pasa a la original. |
 | Fuente de verdad | Después de las cargas iniciales, PostgreSQL. Los cambios se hacen por la API (o por un comando auditado, como `configurar-cuota`), no editando los Excel. |
+| Estado del servidor (16/12) | Migración 0008 y las mismas cargas que la base original, verificadas tabla por tabla. O26 sigue **abierto** en Voluntariado (cerrarlo está pendiente de decisión). Sin cuentas de prueba, supuestos ni movimientos. |
 | Estado local (16/12) | Base original en la migración 0008, con la cuota de O26 configurada, la carga histórica de cuotas aplicada (importación 4) y O26 cerrado. La demo es una copia de ese estado, con O26 abierto y el supuesto simulado de recursos complementarios. |
 
 ## Catálogos

@@ -17,7 +17,7 @@ cambia en la etapa 11.
 | 8 | API de cuotas, estado de cuenta, ajustes, comprobantes de pago, rifas, donativos y eventos ([api](api.md#etapas-8-y-9-cobranza-recaudación-fondos-y-caja)) | Hecha (16/12) |
 | 9 | API de fondos, responsables, entregas, gastos, reembolsos, libro de caja y archivos privados. Los respaldos incluyen el volumen de comprobantes | Hecha (16/12) |
 | 10 | Frontend: Mesa (tablero, planeación y simulación, cobranza, aprobaciones, brigadas, fondos, gastos, recaudación y caja), coordinación (sus fondos) y cada persona (su cuenta y sus reembolsos). Datos ficticios de presupuesto en `app.demo` y pruebas de Playwright | Hecha (16/12) |
-| 11 | Transición al servidor real (ver abajo) | Pendiente |
+| 11 | Transición al servidor real (ver abajo) | Hecha (16/12) |
 
 ## Diseño técnico decidido
 
@@ -69,7 +69,9 @@ cambia en la etapa 11.
 ## Transición al entorno real
 
 Ensayada en local el 15/12 (0007 y cargas) y el 16/12 (0008): primero en la demo y
-después en la base original, con los mismos totales de control en las dos.
+después en la base original, con los mismos totales de control en las dos. **Aplicada al
+servidor el 16/12**, con estos pasos ([detalle](../despliegue.md#presupuesto-en-el-servidor-16122026)).
+En el servidor O26 sigue abierto en Voluntariado: cerrarlo es una decisión pendiente.
 
 1. Hacer un respaldo del servidor y restaurarlo en una base local nueva para ensayar.
 2. Crear el volumen de comprobantes (`docker volume create enlace_rural_hub_comprobantes`)
