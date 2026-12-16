@@ -1,0 +1,97 @@
+name: enlace-rural-hub
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-enlace_rural}
+      POSTGRES_USER: ${POSTGRES_USER:-enlace_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Define APP_DB_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    configs:
+      - source: crear_usuario_app
+        target: /docker-entrypoint-initdb.d/01-crear-usuario-app.sql
+    # Sin `ports` aquí. En desarrollo, docker-compose.override.yml abre el puerto
+    # solo para esta computadora.
+    healthcheck:
+      # Por TCP: el servidor temporal de inicialización no escucha en TCP.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Una sola API. Se conecta con el usuario limitado, nunca con el propietario.
+  api:
+    image: enlace-rural-hub-backend
+    build: ./backend
+    restart: unless-stopped
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DB_HOST: postgres
+      DB_NAME: ${POSTGRES_DB:-enlace_rural}
+      DB_APP_PASSWORD: ${APP_DB_PASSWORD:?Define APP_DB_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      COMPROBANTES_DIR: /var/lib/enlace/comprobantes
+    volumes:
+      - comprobantes:/var/lib/enlace/comprobantes
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/salud')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Interfaz web. Nginx sirve los archivos compilados y envía /api/ a la API,
+  # así el navegador ve un solo origen (sin CORS).
+  frontend:
+    image: enlace-rural-hub-frontend
+    build:
+      context: ./frontend
+      target: runtime
+    restart: unless-stopped
+    # Solo desde esta computadora.
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Comandos puntuales (migraciones, datos de prueba). No arranca con `docker compose up`.
+  herramientas:
+    image: enlace-rural-hub-backend
+    build: ./backend
+    profiles: [herramientas]
+    environment:
+      DB_HOST: postgres
+      DB_NAME: ${POSTGRES_DB:-enlace_rural}
+      DB_OWNER_USER: ${POSTGRES_USER:-enlace_owner}
+      DB_OWNER_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      DB_APP_PASSWORD: ${APP_DB_PASSWORD:?Define APP_DB_PASSWORD en .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  # Externo: ni siquiera `docker compose down -v` lo borra.
+  pgdata:
+    external: true
+    name: ${PGDATA_VOLUME:-enlace_rural_hub_pgdata}
+  # Comprobantes de pago y facturas (datos personales). Externo por la misma razón.
+  # Se crea una vez: docker volume create enlace_rural_hub_comprobantes
+  comprobantes:
+    external: true
+    name: ${COMPROBANTES_VOLUME:-enlace_rural_hub_comprobantes}
+
+# Crea el usuario limitado de la API la primera vez que se inicializa la base.
+# Va dentro del Compose y no como archivo montado: si macOS deja el archivo solo
+# en iCloud, el contenedor no puede leerlo.
+configs:
+  crear_usuario_app:
+    content: |
+      \getenv app_password APP_DB_PASSWORD
+      CREATE ROLE enlace_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'app_password';
